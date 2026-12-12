@@ -31,7 +31,7 @@ button{border:0;background:transparent;color:inherit;font:inherit;cursor:pointer
 <a class="brand" href="./">Yanru / Photography</a>
 <nav><a href="./">Work</a><a href="places.html">Places</a><a href="about.html">About</a></nav>
 </header>
-<main><h1>Places.</h1><div id="places"></div></main>
+<main><h1>Places.</h1><div id="iphone"></div><div id="places"></div></main>
 <footer>© Yanru. All photographs reserved.</footer>
 <dialog id="viewer"><div class="controls"><button id="prev">← Previous</button><button id="close">Close</button><button id="next">Next →</button></div><img id="large" alt=""></dialog>
 <script>
@@ -40,8 +40,24 @@ const src=p=>p.path.split('/').map(encodeURIComponent).join('/');
 function open(i){current=(i+photos.length)%photos.length;$('large').src=src(photos[current]);
 $('large').alt=photos[current].category||'Photograph';if(!$('viewer').open)$('viewer').showModal()}
 $('close').onclick=()=>$('viewer').close();$('prev').onclick=()=>open(current-1);$('next').onclick=()=>open(current+1);
-fetch('gallery.json').then(r=>r.json()).then(data=>{
+Promise.all([
+  fetch('gallery.json').then(r=>r.json()),
+  fetch('iphone.json').then(r=>r.ok?r.json():[]).catch(()=>[])
+]).then(([data,iphone])=>{
   photos=data;
+  const iphoneSet=new Set(iphone);
+  const iphoneItems=data.map((p,i)=>[p,i]).filter(([p])=>iphoneSet.has(p.path));
+  if(iphoneItems.length){
+    const s=document.createElement('section');s.className='place';
+    const h=document.createElement('div');h.className='place-head';
+    h.innerHTML='<h2></h2><span class="count"></span>';
+    h.querySelector('h2').textContent='By iPhone';
+    h.querySelector('.count').textContent=iphoneItems.length+' photographs';
+    const g=document.createElement('div');g.className='grid';
+    iphoneItems.forEach(([p,i])=>{const f=document.createElement('figure'),im=document.createElement('img');
+      im.src=src(p);im.alt='By iPhone';im.loading='lazy';im.onclick=()=>open(i);f.append(im);g.append(f)});
+    s.append(h,g);$('iphone').append(s);
+  }
   const groups=new Map();
   data.forEach((p,i)=>{if(!groups.has(p.category))groups.set(p.category,[]);groups.get(p.category).push([p,i])});
   [...groups.entries()].sort((a,b)=>a[0].localeCompare(b[0])).forEach(([name,items])=>{
