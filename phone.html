@@ -2,11 +2,11 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Shot on phone — Moonless Photography</title>
-<meta name="description" content="Phone photography by Moonless.">
+<title>Shot on iPhone — Moonless Photography</title>
+<meta name="description" content="iPhone photography by Moonless.">
 <meta name="theme-color" content="#f5f3ee">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="site.css?v=collection-20261212-1"><script src="site.js?v=collection-20261212-1" defer></script>
+<link rel="stylesheet" href="site.css?v=collection-20261212-1"><script src="site.js?v=collections-20261212-1" defer></script>
 </head>
 <body>
 <header class="site-header">
@@ -15,7 +15,7 @@
 <nav class="site-nav" aria-label="Primary">
 <a href="./" data-i18n="nav.work">Work</a>
 <a href="places.html?v=places-20261212-4" data-i18n="nav.places">Places</a>
-<a href="stories.html" aria-current="page" data-stories-link data-i18n="nav.stories">Stories</a>
+<a href="stories.html" aria-current="page"   data-i18n="nav.collections">Collections</a>
 <a href="about.html" data-i18n="nav.about">About</a>
 <a href="collaborate.html" class="nav-secondary" data-i18n="nav.collaborate">Collaborate</a>
 </nav>
@@ -25,8 +25,8 @@
 <main>
 <section class="page-hero compact">
 <div class="eyebrow">Collection</div>
-<h1 data-i18n="phone.title">Shot on phone</h1>
-<p data-i18n="phone.intro">Occasional photographs made with a phone.</p>
+<h1 data-i18n="iphone.title">Shot on iPhone</h1>
+<p data-i18n="iphone.intro">Occasional photographs made with an iPhone.</p>
 </section>
 <section class="home-masonry" id="phoneGallery"></section>
 <p class="empty" id="status"></p>
@@ -60,7 +60,7 @@ window.addEventListener("DOMContentLoaded",async()=>{
     const items=phone.map(path=>byPath.get(path)).filter(Boolean);
     viewer.setItems(items);
     items.forEach((p,i)=>{
-      const f=PhotoSite.photoFigure(p,viewer.open,i,"Shot on phone");
+      const f=PhotoSite.photoFigure(p,viewer.open,i,"Shot on iPhone");
       f.className="home-masonry-item";
       root.append(f);
     });
