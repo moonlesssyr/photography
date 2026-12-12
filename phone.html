@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Shot on phone — Moonless Photography</title>
+<meta name="description" content="Phone photography by Moonless.">
+<meta name="theme-color" content="#f5f3ee">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="site.css?v=collection-20261212-1"><script src="site.js?v=collection-20261212-1" defer></script>
+</head>
+<body>
+<header class="site-header">
+<a class="brand" href="./">Moonless</a>
+<div class="nav-wrap">
+<nav class="site-nav" aria-label="Primary">
+<a href="./" data-i18n="nav.work">Work</a>
+<a href="places.html?v=places-20261212-4" data-i18n="nav.places">Places</a>
+<a href="stories.html" aria-current="page" data-stories-link data-i18n="nav.stories">Stories</a>
+<a href="about.html" data-i18n="nav.about">About</a>
+<a href="collaborate.html" class="nav-secondary" data-i18n="nav.collaborate">Collaborate</a>
+</nav>
+<div class="language-switch"><button type="button" data-lang="en" aria-pressed="true">EN</button><span>/</span><button type="button" data-lang="zh" aria-pressed="false">中</button></div>
+</div>
+</header>
+<main>
+<section class="page-hero compact">
+<div class="eyebrow">Collection</div>
+<h1 data-i18n="phone.title">Shot on phone</h1>
+<p data-i18n="phone.intro">Occasional photographs made with a phone.</p>
+</section>
+<section class="home-masonry" id="phoneGallery"></section>
+<p class="empty" id="status"></p>
+</main>
+<footer class="site-footer">
+<span data-i18n="footer.rights">© Moonless. All photographs reserved.</span>
+<a href="collaborate.html" class="footer-link" data-i18n="nav.collaborate">Collaborate</a>
+</footer>
+<dialog class="lightbox" id="viewer" aria-label="Photo viewer">
+<div class="lightbox-inner">
+<div class="lightbox-controls">
+<button data-viewer-prev data-i18n="viewer.prev">← Previous</button>
+<button data-viewer-close data-i18n="viewer.close">Close</button>
+<button data-viewer-next data-i18n="viewer.next">Next →</button>
+</div>
+<img data-viewer-image alt="">
+</div>
+</dialog>
+<script>
+window.addEventListener("DOMContentLoaded",async()=>{
+  PhotoSite.initLanguage();
+  const root=document.getElementById("phoneGallery");
+  const status=document.getElementById("status");
+  const viewer=PhotoSite.createViewer();
+  try{
+    const [photos,phone]=await Promise.all([
+      fetch("gallery.json?v="+Date.now()).then(r=>r.json()),
+      fetch("iphone.json?v="+Date.now()).then(r=>r.ok?r.json():[])
+    ]);
+    const byPath=new Map(photos.map(p=>[p.path,p]));
+    const items=phone.map(path=>byPath.get(path)).filter(Boolean);
+    viewer.setItems(items);
+    items.forEach((p,i)=>{
+      const f=PhotoSite.photoFigure(p,viewer.open,i,"Shot on phone");
+      f.className="home-masonry-item";
+      root.append(f);
+    });
+    status.textContent=items.length?"":"No phone photographs yet.";
+  }catch(e){status.textContent="Collection could not load."}
+});
+</script>
+</body></html>
