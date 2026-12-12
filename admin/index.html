@@ -1,225 +1,254 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
 <title>Photography admin</title>
 <style>
-body{max-width:760px;margin:40px auto;padding:20px;font:16px/1.5 system-ui;background:#f4f1ea;color:#222}
-a{color:inherit}h1{font:400 48px Georgia,serif}h2{font:400 28px Georgia,serif;margin-top:55px}
-label{display:block;margin:20px 0}input,button,select{font:inherit;padding:11px 12px;border:1px solid #bbb;background:#fff}
-input[type=password],input[type=text]{width:100%}button{cursor:pointer}.check{display:flex;gap:10px;align-items:center}
-.check input{width:auto}.muted{color:#777;font-size:14px}pre{white-space:pre-wrap}
-#featuredGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;margin:18px 0}
-.card{position:relative;background:#ddd;aspect-ratio:1;overflow:hidden}.card img{width:100%;height:100%;object-fit:cover}
-.card input{position:absolute;top:8px;left:8px;width:22px;height:22px}
-#uploadPreview{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px;margin:14px 0 22px}
+:root{--bg:#f4f1ea;--ink:#222;--muted:#777;--line:#cfc9bd;--ok:#4f8a5b;--bad:#b14a4a;--warn:#b28b35}
+*{box-sizing:border-box}body{max-width:900px;margin:40px auto;padding:20px;font:15px/1.55 system-ui;background:var(--bg);color:var(--ink)}
+a{color:inherit}h1{font:400 52px Georgia,serif}h2{font:400 29px Georgia,serif;margin:60px 0 10px}
+label{display:block;margin:18px 0}input,button,select{font:inherit;padding:11px 12px;border:1px solid #bbb;background:#fff}
+input[type=password],input[type=text],select{width:100%}button{cursor:pointer}.row{display:flex;gap:10px;flex-wrap:wrap}
+.check{display:flex;gap:10px;align-items:center}.check input{width:auto}.muted{color:var(--muted);font-size:13px}.notice{padding:12px 14px;border:1px solid var(--line);background:#faf8f3}
+pre{white-space:pre-wrap;font-size:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;margin:16px 0}
+.card{position:relative;background:#ddd;aspect-ratio:1;overflow:hidden}.card img{width:100%;height:100%;object-fit:cover}.card input{position:absolute;top:8px;left:8px;width:22px;height:22px}
+.card .tag{position:absolute;left:6px;right:6px;bottom:6px;background:#111c;color:#fff;padding:5px 7px;font-size:10px;text-align:center}
 .upload-item{position:relative;background:#ddd;aspect-ratio:1;overflow:hidden;border:2px solid transparent}
-.upload-item img{width:100%;height:100%;object-fit:cover;display:block}
-.upload-badge{position:absolute;left:6px;right:6px;bottom:6px;padding:5px 7px;background:#111c;color:#fff;font-size:11px;text-align:center;border-radius:4px}
-.upload-item.uploaded{border-color:#4f8a5b}
-.upload-item.failed{border-color:#b14a4a}
-.upload-item.uploading{border-color:#b28b35}
+.upload-item img{width:100%;height:100%;object-fit:cover}.upload-item.uploaded{border-color:var(--ok)}.upload-item.failed{border-color:var(--bad)}.upload-item.uploading{border-color:var(--warn)}
+.toolbar{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:end}.danger{border-color:#b14a4a;color:#8f3030}
+@media(max-width:620px){body{margin:10px auto}.toolbar{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
 <a href="../">← Back to portfolio</a>
 <h1>Photography admin</h1>
-<p class="muted">Your GitHub token is used only to access this repository.</p>
+<p class="muted">Private working page. It is not linked from the public site.</p>
 
+<h2>Access</h2>
 <label>GitHub token
 <input id="token" type="password" autocomplete="off" placeholder="Fine-grained token with Contents read/write">
 </label>
 <label class="check"><input id="rememberToken" type="checkbox"> Remember token on this device</label>
-<div style="display:flex;gap:10px;flex-wrap:wrap">
-<button id="saveToken" type="button">Save token on this device</button>
-<button id="forgetToken" type="button">Forget saved token</button>
-</div>
+<div class="row"><button id="saveToken" type="button">Save token</button><button id="forgetToken" type="button">Forget token</button></div>
 <p id="tokenStatus" class="muted"></p>
 
-<h2>Upload photographs</h2>
+<h2>Upload</h2>
 <form id="uploadForm">
 <label>Place
-<input id="place" type="text" required placeholder="e.g. Hong Kong, Amsterdam, Shanxi">
+<input id="place" type="text" list="placeList" required placeholder="e.g. Hong Kong, Amsterdam, Shanxi">
+<datalist id="placeList"></datalist>
 </label>
 <label>Photos
 <input id="files" type="file" accept="image/jpeg,image/png,image/webp" multiple required>
 </label>
-<div id="uploadPreview"></div>
+<div class="grid" id="uploadPreview"></div>
 <label>Upload quality
 <select id="qualityMode">
 <option value="high" selected>High quality — up to 4000 px, JPEG 95%</option>
-<option value="original">Original quality — keep original file when possible</option>
+<option value="original">Original file — no resize or re-encoding</option>
 </select>
 </label>
-<p class="muted">High quality is recommended for the portfolio. Original quality uses more storage and may load more slowly.</p>
-<label class="check"><input id="featureNew" type="checkbox"> Add these photographs to homepage selection</label>
+<p class="notice muted"><strong>Original</strong> uploads the browser-provided file unchanged. This may preserve EXIF metadata, including location data. High quality re-encodes the image and normally removes EXIF metadata.</p>
+<label class="check"><input id="featureNew" type="checkbox"> Add to homepage selection</label>
 <label class="check"><input id="iphoneNew" type="checkbox"> Shot on iPhone</label>
-<button id="submit">Upload to GitHub</button>
+<button id="submit">Upload photographs</button>
 </form>
 <pre id="status"></pre>
 
 <h2>Homepage selection</h2>
-<p class="muted">Choose the photographs you want visitors to see first. Changes appear after GitHub Pages redeploys.</p>
-<div id="featuredGrid"></div>
+<p class="muted">Choose the photographs visitors see first.</p>
+<div class="grid" id="featuredGrid"></div>
 <button id="saveFeatured">Save homepage selection</button>
 <pre id="featuredStatus"></pre>
 
+<h2>Manage photographs</h2>
+<div class="toolbar">
+<label>Filter by place
+<select id="managePlace"><option value="">All places</option></select>
+</label>
+<button class="danger" id="deleteSelected" type="button">Delete selected</button>
+</div>
+<p class="muted">Deleting removes the file from the repository and from Featured / By iPhone lists.</p>
+<div class="grid" id="manageGrid"></div>
+<pre id="manageStatus"></pre>
+
 <script>
 const $=id=>document.getElementById(id);
-const owner='moonlesssyr',repo='photography',branch='main';
-const api='https://api.github.com/repos/'+owner+'/'+repo+'/contents/';
-const headers=()=>({Authorization:'Bearer '+$('token').value,Accept:'application/vnd.github+json','Content-Type':'application/json'});
+const owner="moonlesssyr",repo="photography",branch="main";
+const api="https://api.github.com/repos/"+owner+"/"+repo+"/contents/";
+const tokenKey="yanruPhotographyGitHubToken";
+let gallery=[],featured=[],iphone=[],uploadItems=[];
+
+const headers=()=>({Authorization:"Bearer "+$("token").value,Accept:"application/vnd.github+json","Content-Type":"application/json"});
 const enc=s=>btoa(unescape(encodeURIComponent(s)));
-const safePlace=s=>s.trim().replace(/[\\/]+/g,'-').replace(/[^\p{L}\p{N} ._()-]/gu,'').replace(/\s+/g,' ').slice(0,80)||'Unsorted';
-const tokenKey='yanruPhotographyGitHubToken';
-let savedToken='';
-try{savedToken=localStorage.getItem(tokenKey)||''}catch(e){}
-if(savedToken){
-  $('token').value=savedToken;
-  $('rememberToken').checked=true;
-  $('tokenStatus').textContent='Token saved on this device.';
+const dec=s=>decodeURIComponent(escape(atob(s.replace(/\n/g,""))));
+const safePlace=s=>s.trim().replace(/[\\/]+/g,"-").replace(/[^\p{L}\p{N} ._()-]/gu,"").replace(/\s+/g," ").slice(0,80)||"Unsorted";
+const imageUrl=p=>"../"+p.split("/").map(encodeURIComponent).join("/");
+
+async function getFile(path){
+  const r=await fetch(api+path.split("/").map(encodeURIComponent).join("/"),{headers:headers()});
+  if(r.status===404)return null;
+  if(!r.ok)throw Error("GitHub returned "+r.status);
+  return r.json();
 }
-$('saveToken').onclick=()=>{
-  const token=$('token').value.trim();
-  if(!token){
-    $('tokenStatus').textContent='Enter your token first.';
-    return;
-  }
-  try{
-    localStorage.setItem(tokenKey,token);
-    $('rememberToken').checked=true;
-    $('tokenStatus').textContent='Token saved on this device.';
-  }catch(e){
-    $('tokenStatus').textContent='This browser did not allow local storage.';
-  }
-};
-$('rememberToken').onchange=()=>{
-  if(!$('rememberToken').checked){
-    try{localStorage.removeItem(tokenKey)}catch(e){}
-    $('tokenStatus').textContent='Token will not be remembered.';
-  }
-};
-$('forgetToken').onclick=()=>{
-  try{localStorage.removeItem(tokenKey)}catch(e){}
-  $('token').value='';
-  $('rememberToken').checked=false;
-  $('tokenStatus').textContent='Saved token removed.';
-};
 async function put(path,content,message,sha){
   const body={message,content,branch};if(sha)body.sha=sha;
-  const r=await fetch(api+path.split('/').map(encodeURIComponent).join('/'),{method:'PUT',headers:headers(),body:JSON.stringify(body)});
-  if(!r.ok)throw Error('GitHub returned '+r.status);return r.json();
+  const r=await fetch(api+path.split("/").map(encodeURIComponent).join("/"),{method:"PUT",headers:headers(),body:JSON.stringify(body)});
+  if(!r.ok)throw Error("GitHub returned "+r.status);
+  return r.json();
 }
-async function getFile(path){
-  const r=await fetch(api+path,{headers:headers()});if(r.status===404)return null;
-  if(!r.ok)throw Error('GitHub returned '+r.status);return r.json();
+async function del(path,sha){
+  const r=await fetch(api+path.split("/").map(encodeURIComponent).join("/"),{
+    method:"DELETE",headers:headers(),body:JSON.stringify({message:"Delete photograph",sha,branch})
+  });
+  if(!r.ok)throw Error("GitHub returned "+r.status);
 }
 async function triggerDeploy(){
-  const old=await getFile('deploy-trigger.txt');
-  const content=enc(new Date().toISOString()+'\n');
-  await put('deploy-trigger.txt',content,'Publish photography site',old?.sha);
+  const old=await getFile("deploy-trigger.txt");
+  await put("deploy-trigger.txt",enc(new Date().toISOString()+"\n"),"Publish photography site",old?.sha);
 }
+async function saveList(name,list,message){
+  const old=await getFile(name);
+  await put(name,enc(JSON.stringify(list,null,2)),message,old?.sha);
+}
+async function loadData(){
+  const stamp=Date.now();
+  [gallery,featured,iphone]=await Promise.all([
+    fetch("../gallery.json?v="+stamp).then(r=>r.json()),
+    fetch("../featured.json?v="+stamp).then(r=>r.ok?r.json():[]).catch(()=>[]),
+    fetch("../iphone.json?v="+stamp).then(r=>r.ok?r.json():[]).catch(()=>[])
+  ]);
+  renderPlaces();renderFeatured();renderManage();
+}
+function renderPlaces(){
+  const places=[...new Set(gallery.map(p=>p.category))].sort();
+  $("placeList").replaceChildren();
+  $("managePlace").innerHTML='<option value="">All places</option>';
+  places.forEach(place=>{
+    const o=document.createElement("option");o.value=place;$("placeList").append(o);
+    const m=document.createElement("option");m.value=place;m.textContent=place;$("managePlace").append(m);
+  });
+}
+function card(p,checked=false,label="",manage=false){
+  const el=document.createElement("label");el.className="card";
+  const img=document.createElement("img");img.src=imageUrl(p.path);img.alt=p.category;img.loading="lazy";
+  const c=document.createElement("input");c.type="checkbox";c.value=p.path;c.checked=checked;
+  el.append(img,c);
+  if(label){const t=document.createElement("span");t.className="tag";t.textContent=label;el.append(t)}
+  return el;
+}
+function renderFeatured(){
+  const set=new Set(featured);$("featuredGrid").replaceChildren();
+  gallery.forEach(p=>$("featuredGrid").append(card(p,set.has(p.path),p.category)));
+}
+function renderManage(){
+  const place=$("managePlace").value;$("manageGrid").replaceChildren();
+  gallery.filter(p=>!place||p.category===place).forEach(p=>$("manageGrid").append(card(p,false,p.category,true)));
+}
+$("managePlace").onchange=renderManage;
 
-let uploadItems=[];
+let savedToken="";
+try{savedToken=localStorage.getItem(tokenKey)||""}catch(e){}
+if(savedToken){$("token").value=savedToken;$("rememberToken").checked=true;$("tokenStatus").textContent="Token saved on this device."}
+$("saveToken").onclick=()=>{
+  const token=$("token").value.trim();
+  if(!token){$("tokenStatus").textContent="Enter your token first.";return}
+  try{localStorage.setItem(tokenKey,token);$("rememberToken").checked=true;$("tokenStatus").textContent="Token saved on this device."}
+  catch(e){$("tokenStatus").textContent="This browser did not allow local storage."}
+};
+$("forgetToken").onclick=()=>{try{localStorage.removeItem(tokenKey)}catch(e){};$("token").value="";$("rememberToken").checked=false;$("tokenStatus").textContent="Saved token removed."};
+$("rememberToken").onchange=()=>{if(!$("rememberToken").checked){try{localStorage.removeItem(tokenKey)}catch(e){}}};
+
 function setUploadState(index,state,label){
-  const item=uploadItems[index];
-  if(!item)return;
-  item.el.className='upload-item '+state;
+  const item=uploadItems[index];if(!item)return;
+  item.el.className="upload-item card "+state;
   item.badge.textContent=label;
 }
-$('files').onchange=()=>{
-  uploadItems.forEach(x=>URL.revokeObjectURL(x.url));
-  uploadItems=[];
-  $('uploadPreview').replaceChildren();
-  [...$('files').files].forEach((file,index)=>{
-    const el=document.createElement('div');el.className='upload-item pending';
-    const img=document.createElement('img');
-    const badge=document.createElement('div');badge.className='upload-badge';badge.textContent='Pending';
-    const url=URL.createObjectURL(file);img.src=url;img.alt=file.name;
-    el.append(img,badge);$('uploadPreview').append(el);
-    uploadItems.push({file,el,badge,url,index});
+$("files").onchange=()=>{
+  uploadItems.forEach(x=>URL.revokeObjectURL(x.url));uploadItems=[];$("uploadPreview").replaceChildren();
+  [...$("files").files].forEach((file,index)=>{
+    const el=document.createElement("div");el.className="upload-item card";
+    const img=document.createElement("img");const badge=document.createElement("span");badge.className="tag";badge.textContent="Pending";
+    const url=URL.createObjectURL(file);img.src=url;img.alt=file.name;el.append(img,badge);$("uploadPreview").append(el);
+    uploadItems.push({el,badge,url,index});
   });
 };
 
-$('uploadForm').onsubmit=async e=>{
-  e.preventDefault();if(!$('token').value){$('status').textContent='Enter your GitHub token first.';return}
-  $('submit').disabled=true;const log=[],added=[];const place=safePlace($('place').value);
-  try{
-    const files=[...$('files').files];
-    for(let i=0;i<files.length;i++){
-      const f=files[i];
-      setUploadState(i,'uploading','Uploading…');
-      try{
-        const mode=$('qualityMode').value;
-        const base=f.name.replace(/\.[^.]+$/,'').replace(/[^a-zA-Z0-9_-]/g,'-')||'photo';
-        let data,path;
-        if(mode==='original'){
-          data=await new Promise((resolve,reject)=>{
-            const reader=new FileReader();
-            reader.onload=()=>resolve(String(reader.result).split(',')[1]);
-            reader.onerror=()=>reject(Error('Could not read '+f.name));
-            reader.readAsDataURL(f);
-          });
-          const ext=(f.name.match(/\.[^.]+$/)?.[0]||'.jpg').toLowerCase();
-          path='photos/'+place+'/'+base+'-'+crypto.randomUUID().slice(0,8)+ext;
-        }else{
-          const bitmap=await createImageBitmap(f);
-          const scale=Math.min(1,4000/Math.max(bitmap.width,bitmap.height));
-          const canvas=document.createElement('canvas');
-          canvas.width=Math.max(1,Math.round(bitmap.width*scale));
-          canvas.height=Math.max(1,Math.round(bitmap.height*scale));
-          canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);
-          bitmap.close();
-          data=canvas.toDataURL('image/jpeg',.95).split(',')[1];
-          path='photos/'+place+'/'+base+'-'+crypto.randomUUID().slice(0,8)+'.jpg';
-        }
-        await put(path,data,'Add photograph from '+place);
-        added.push(path);
-        setUploadState(i,'uploaded','Uploaded ✓');
-        log.push('Uploaded '+f.name+' ('+(mode==='original'?'original':'high quality')+')');
-      }catch(err){
-        setUploadState(i,'failed','Failed — not uploaded');
-        log.push('Failed '+f.name+': '+err.message);
+$("uploadForm").onsubmit=async e=>{
+  e.preventDefault();
+  if(!$("token").value){$("status").textContent="Enter your GitHub token first.";return}
+  $("submit").disabled=true;
+  const log=[],added=[],place=safePlace($("place").value),files=[...$("files").files];
+  for(let i=0;i<files.length;i++){
+    const f=files[i];setUploadState(i,"uploading","Uploading…");
+    try{
+      const mode=$("qualityMode").value;
+      const base=f.name.replace(/\.[^.]+$/,"").replace(/[^a-zA-Z0-9_-]/g,"-")||"photo";
+      let data,path;
+      if(mode==="original"){
+        data=await new Promise((resolve,reject)=>{
+          const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(",")[1]);
+          reader.onerror=()=>reject(Error("Could not read "+f.name));reader.readAsDataURL(f);
+        });
+        const ext=(f.name.match(/\.[^.]+$/)?.[0]||".jpg").toLowerCase();
+        path="photos/"+place+"/"+base+"-"+crypto.randomUUID().slice(0,8)+ext;
+      }else{
+        const bitmap=await createImageBitmap(f);
+        const scale=Math.min(1,4000/Math.max(bitmap.width,bitmap.height));
+        const canvas=document.createElement("canvas");
+        canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+        canvas.getContext("2d").drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close();
+        data=canvas.toDataURL("image/jpeg",.95).split(",")[1];
+        path="photos/"+place+"/"+base+"-"+crypto.randomUUID().slice(0,8)+".jpg";
       }
-      $('status').textContent=log.join('\n');
-    }
-    if($('featureNew').checked&&added.length){
-      const old=await getFile('featured.json');let list=[];
-      if(old)list=JSON.parse(decodeURIComponent(escape(atob(old.content.replace(/\n/g,'')))));
-      list=[...new Set([...list,...added])];
-      await put('featured.json',enc(JSON.stringify(list,null,2)),'Update homepage selection',old?.sha);
-    }
-    if($('iphoneNew').checked&&added.length){
-      const old=await getFile('iphone.json');let list=[];
-      if(old)list=JSON.parse(decodeURIComponent(escape(atob(old.content.replace(/\n/g,'')))));
-      list=[...new Set([...list,...added])];
-      await put('iphone.json',enc(JSON.stringify(list,null,2)),'Update iPhone collection',old?.sha);
-    }
-    if(added.length)await triggerDeploy();
-    log.push('Upload complete. Publishing the site now.');
-  }catch(err){log.push(err.message)}
-  finally{$('status').textContent=log.join('\n');$('submit').disabled=false}
-};
-Promise.all([fetch('../gallery.json').then(r=>r.json()),fetch('../featured.json').then(r=>r.ok?r.json():[])])
-.then(([photos,featured])=>{
-  const selected=new Set(featured);
-  photos.forEach(p=>{
-    const label=document.createElement('label');label.className='card';
-    const img=document.createElement('img');img.src='../'+p.path.split('/').map(encodeURIComponent).join('/');img.alt=p.category;
-    const c=document.createElement('input');c.type='checkbox';c.value=p.path;c.checked=selected.has(p.path);
-    label.append(img,c);$('featuredGrid').append(label);
-  });
-});
-$('saveFeatured').onclick=async()=>{
-  if(!$('token').value){$('featuredStatus').textContent='Enter your GitHub token first.';return}
+      await put(path,data,"Add photograph from "+place);
+      added.push(path);setUploadState(i,"uploaded","Uploaded ✓");log.push("Uploaded "+f.name);
+    }catch(err){setUploadState(i,"failed","Failed");log.push("Failed "+f.name+": "+err.message)}
+    $("status").textContent=log.join("\n");
+  }
   try{
-    const list=[...document.querySelectorAll('#featuredGrid input:checked')].map(x=>x.value);
-    const old=await getFile('featured.json');
-    await put('featured.json',enc(JSON.stringify(list,null,2)),'Update homepage selection',old?.sha);
-    await triggerDeploy();
-    $('featuredStatus').textContent='Homepage selection saved and publishing.';
-  }catch(err){$('featuredStatus').textContent=err.message}
+    if($("featureNew").checked&&added.length){featured=[...new Set([...featured,...added])];await saveList("featured.json",featured,"Update homepage selection")}
+    if($("iphoneNew").checked&&added.length){iphone=[...new Set([...iphone,...added])];await saveList("iphone.json",iphone,"Update iPhone collection")}
+    if(added.length)await triggerDeploy();
+    log.push("Finished. Publishing the site.");
+  }catch(err){log.push("Publish step failed: "+err.message)}
+  $("status").textContent=log.join("\n");$("submit").disabled=false;
 };
+
+$("saveFeatured").onclick=async()=>{
+  if(!$("token").value){$("featuredStatus").textContent="Enter your GitHub token first.";return}
+  try{
+    featured=[...document.querySelectorAll("#featuredGrid input:checked")].map(x=>x.value);
+    await saveList("featured.json",featured,"Update homepage selection");await triggerDeploy();
+    $("featuredStatus").textContent="Homepage selection saved and publishing.";
+  }catch(err){$("featuredStatus").textContent=err.message}
+};
+
+$("deleteSelected").onclick=async()=>{
+  if(!$("token").value){$("manageStatus").textContent="Enter your GitHub token first.";return}
+  const selected=[...document.querySelectorAll("#manageGrid input:checked")].map(x=>x.value);
+  if(!selected.length){$("manageStatus").textContent="Select photographs to delete.";return}
+  if(!confirm("Delete "+selected.length+" photograph(s) permanently from the repository?"))return;
+  $("deleteSelected").disabled=true;const log=[];
+  for(const path of selected){
+    try{const file=await getFile(path);if(file){await del(path,file.sha)}log.push("Deleted "+path)}
+    catch(err){log.push("Failed "+path+": "+err.message)}
+    $("manageStatus").textContent=log.join("\n");
+  }
+  try{
+    const gone=new Set(selected);
+    featured=featured.filter(x=>!gone.has(x));iphone=iphone.filter(x=>!gone.has(x));
+    await saveList("featured.json",featured,"Clean homepage selection");
+    await saveList("iphone.json",iphone,"Clean iPhone collection");
+    await triggerDeploy();log.push("Publishing changes.");
+  }catch(err){log.push("Cleanup failed: "+err.message)}
+  $("manageStatus").textContent=log.join("\n");$("deleteSelected").disabled=false;
+};
+
+loadData().catch(()=>{$("manageStatus").textContent="The public gallery is still publishing. Reload this page after deployment completes."});
 </script>
 </body>
 </html>
