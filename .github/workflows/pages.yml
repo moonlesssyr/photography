@@ -2,6 +2,14 @@ name: Publish photography
 on:
   push:
     branches: [main]
+    paths:
+      - "deploy-trigger.txt"
+      - "index.html"
+      - "places.html"
+      - "about.html"
+      - "admin/**"
+      - "build.py"
+      - ".github/workflows/pages.yml"
   workflow_dispatch:
 permissions:
   contents: read
