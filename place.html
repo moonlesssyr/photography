@@ -29,7 +29,7 @@
 <h1 id="placeTitle"></h1>
 </div>
 </section>
-<section class="photo-columns place-gallery" id="placeGallery"></section>
+<section class="place-photo-grid" id="placeGallery"></section>
 </main>
 <footer class="site-footer">
 <span data-i18n="footer.rights">© Moonless. All photographs reserved.</span>
@@ -68,7 +68,7 @@ window.addEventListener("DOMContentLoaded",async()=>{
     }
     items.forEach((p,i)=>{
       const f=PhotoSite.photoFigure(p,viewer.open,i,localName());
-      f.className="photo-column-item";root.append(f);
+      f.className="place-photo-item";root.append(f);
     });
     updateText();
     window.addEventListener("moonless-language-changed",updateText);
