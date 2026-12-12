@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#f5f3ee">
 <link rel="canonical" href="https://moonlesssyr.github.io/photography/places.html">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="site.css"><script src="site.js" defer></script>
+<link rel="stylesheet" href="site.css?v=places-20261212-3"><script src="site.js?v=places-20261212-3" defer></script>
 </head>
 <body>
 <header class="site-header">
@@ -15,7 +15,7 @@
 <div class="nav-wrap">
 <nav class="site-nav" aria-label="Primary">
 <a href="./" data-i18n="nav.work">Work</a>
-<a href="places.html" aria-current="page" data-i18n="nav.places">Places</a>
+<a href="places.html?v=places-20261212-3" aria-current="page" data-i18n="nav.places">Places</a>
 <a href="stories.html" data-stories-link hidden data-i18n="nav.stories">Stories</a>
 <a href="about.html" data-i18n="nav.about">About</a>
 <a href="collaborate.html" class="nav-secondary" data-i18n="nav.collaborate">Collaborate</a>
@@ -40,7 +40,7 @@
 window.addEventListener("DOMContentLoaded",async()=>{
   PhotoSite.toggleStoriesLinks();PhotoSite.initLanguage();
   const root=document.getElementById("placeGrid"),status=document.getElementById("status");
-  let photos=[],translations={},covers={};
+  let photos=[],translations={},covers={},placeOrder=[];
   const isZh=()=>document.documentElement.lang.startsWith("zh");
   function render(){
     root.replaceChildren();
@@ -49,10 +49,15 @@ window.addEventListener("DOMContentLoaded",async()=>{
       if(!groups.has(p.category))groups.set(p.category,[]);
       groups.get(p.category).push(p);
     });
-    [...groups.entries()].sort((a,b)=>a[0].localeCompare(b[0])).forEach(([name,items],i)=>{
+    const orderIndex=new Map(placeOrder.map((name,i)=>[name,i]));
+    [...groups.entries()].sort((a,b)=>{
+      const ai=orderIndex.has(a[0])?orderIndex.get(a[0]):Number.MAX_SAFE_INTEGER;
+      const bi=orderIndex.has(b[0])?orderIndex.get(b[0]):Number.MAX_SAFE_INTEGER;
+      return ai-bi||a[0].localeCompare(b[0]);
+    }).forEach(([name,items],i)=>{
       const a=document.createElement("a");
       a.className="place-project";
-      a.href="place.html?place="+encodeURIComponent(name);
+      a.href="place.html?place="+encodeURIComponent(name)+"&v=places-20261212-3";
       const cover=items.find(p=>p.path===covers[name])||items[0];
       const frame=document.createElement("div");frame.className="place-cover";
       const img=document.createElement("img");img.src=PhotoSite.src(cover);img.alt=name;img.loading="lazy";
@@ -67,10 +72,11 @@ window.addEventListener("DOMContentLoaded",async()=>{
     });
   }
   try{
-    [photos,translations,covers]=await Promise.all([
+    [photos,translations,covers,placeOrder]=await Promise.all([
       fetch("gallery.json?v="+Date.now()).then(r=>r.json()),
       fetch("place-translations.json?v="+Date.now()).then(r=>r.ok?r.json():{}).catch(()=>({})),
-      fetch("place-covers.json?v="+Date.now()).then(r=>r.ok?r.json():{}).catch(()=>({}))
+      fetch("place-covers.json?v="+Date.now()).then(r=>r.ok?r.json():{}).catch(()=>({})),
+      fetch("place-order.json?v="+Date.now()).then(r=>r.ok?r.json():[]).catch(()=>[])
     ]);
     render();window.addEventListener("moonless-language-changed",render);
   }catch(e){status.textContent="Archive could not load."}
