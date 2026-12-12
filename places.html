@@ -3,73 +3,87 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Places — Yanru / Photography</title>
-<style>
-:root{--bg:#f4f1ea;--ink:#1d1d1b;--muted:#77736b}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Arial,sans-serif}
-a{color:inherit;text-decoration:none}header{max-width:1380px;margin:auto;padding:28px 34px;
-display:flex;justify-content:space-between;align-items:center}.brand{font-size:13px;letter-spacing:.14em;text-transform:uppercase}
-nav{display:flex;gap:28px;font-size:13px}nav a:hover{text-decoration:underline;text-underline-offset:5px}
-main{max-width:1380px;margin:auto;padding:7vh 34px 80px}
-h1{font:400 clamp(58px,9vw,128px)/.9 Georgia,serif;letter-spacing:-.05em;margin:0 0 70px}
-.place{border-top:1px solid #d8d3c9;padding-top:22px;margin-top:55px}
-.place-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:22px}
-.place h2{font:400 30px Georgia,serif;margin:0}.count{font-size:12px;color:var(--muted)}
-.grid{columns:3 300px;column-gap:18px}.grid figure{margin:0 0 18px;break-inside:avoid}
-.grid img{width:100%;display:block;cursor:zoom-in;transition:opacity .2s}.grid img:hover{opacity:.86}
-footer{max-width:1380px;margin:auto;padding:24px 34px 34px;border-top:1px solid #d8d3c9;
-font-size:12px;color:var(--muted)}
-dialog{border:0;background:#111;padding:14px;max-width:96vw;max-height:96vh;color:#fff}
-dialog::backdrop{background:#000d}dialog img{max-width:90vw;max-height:82vh;display:block}
-.controls{display:flex;justify-content:space-between;margin-bottom:10px}
-button{border:0;background:transparent;color:inherit;font:inherit;cursor:pointer}
-@media(max-width:650px){header,main,footer{padding-left:20px;padding-right:20px}nav{gap:16px}h1{font-size:18vw}}
-</style>
+<title>Places — Yanru Photography</title>
+<meta name="description" content="Photography by Yanru, organized by place.">
+<meta name="theme-color" content="#f4f1ea">
+<meta property="og:title" content="Places — Yanru Photography">
+<meta property="og:description" content="Photographs organized by place.">
+<meta property="og:type" content="website">
+<link rel="canonical" href="https://moonlesssyr.github.io/photography/places.html">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="site.css">
+<script src="site.js" defer></script>
 </head>
 <body>
-<header>
+<a class="skip-link" href="#content">Skip to content</a>
+<header class="site-header">
 <a class="brand" href="./">Yanru / Photography</a>
-<nav><a href="./">Work</a><a href="places.html">Places</a><a href="about.html">About</a></nav>
+<nav class="site-nav" aria-label="Primary">
+<a href="./">Work</a>
+<a href="places.html" aria-current="page">Places</a>
+<a href="about.html">About</a>
+</nav>
 </header>
-<main><h1>Places.</h1><div id="iphone"></div><div id="places"></div></main>
-<footer>© Yanru. All photographs reserved.</footer>
-<dialog id="viewer"><div class="controls"><button id="prev">← Previous</button><button id="close">Close</button><button id="next">Next →</button></div><img id="large" alt=""></dialog>
+<main class="page-main" id="content">
+<div class="kicker">Archive</div>
+<h1 class="page-title">Places.</h1>
+<nav class="place-nav" id="placeNav" aria-label="Places"></nav>
+<div id="iphone"></div>
+<div id="places"></div>
+<p class="empty" id="status"></p>
+</main>
+<footer class="site-footer"><span>© Yanru. All photographs reserved.</span></footer>
+<dialog class="lightbox" id="viewer" aria-label="Photo viewer">
+<div class="lightbox-inner">
+<div class="lightbox-controls">
+<button data-viewer-prev type="button">← Previous</button>
+<button data-viewer-close type="button">Close</button>
+<button data-viewer-next type="button">Next →</button>
+</div>
+<img data-viewer-image alt="">
+</div>
+</dialog>
 <script>
-const $=id=>document.getElementById(id);let photos=[],current=0;
-const src=p=>p.path.split('/').map(encodeURIComponent).join('/');
-function open(i){current=(i+photos.length)%photos.length;$('large').src=src(photos[current]);
-$('large').alt=photos[current].category||'Photograph';if(!$('viewer').open)$('viewer').showModal()}
-$('close').onclick=()=>$('viewer').close();$('prev').onclick=()=>open(current-1);$('next').onclick=()=>open(current+1);
-Promise.all([
-  fetch('gallery.json').then(r=>r.json()),
-  fetch('iphone.json').then(r=>r.ok?r.json():[]).catch(()=>[])
-]).then(([data,iphone])=>{
-  photos=data;
-  const iphoneSet=new Set(iphone);
-  const iphoneItems=data.map((p,i)=>[p,i]).filter(([p])=>iphoneSet.has(p.path));
-  if(iphoneItems.length){
-    const s=document.createElement('section');s.className='place';
-    const h=document.createElement('div');h.className='place-head';
-    h.innerHTML='<h2></h2><span class="count"></span>';
-    h.querySelector('h2').textContent='By iPhone';
-    h.querySelector('.count').textContent=iphoneItems.length+' photographs';
-    const g=document.createElement('div');g.className='grid';
-    iphoneItems.forEach(([p,i])=>{const f=document.createElement('figure'),im=document.createElement('img');
-      im.src=src(p);im.alt='By iPhone';im.loading='lazy';im.onclick=()=>open(i);f.append(im);g.append(f)});
-    s.append(h,g);$('iphone').append(s);
+window.addEventListener("DOMContentLoaded",async()=>{
+  const viewer=PhotoSite.createViewer();
+  const status=document.getElementById("status");
+  const nav=document.getElementById("placeNav");
+  function addSection(parent,name,items,allPhotos){
+    const id=PhotoSite.slug(name);
+    const section=document.createElement("section");
+    section.className="place-section";
+    section.id=id;
+    const head=document.createElement("div");
+    head.className="place-heading";
+    const h=document.createElement("h2");h.textContent=name;
+    const count=document.createElement("span");count.className="count";
+    count.textContent=items.length+" photograph"+(items.length===1?"":"s");
+    head.append(h,count);
+    const grid=document.createElement("div");grid.className="masonry";
+    grid.style.padding="0";
+    items.forEach(([p,i])=>grid.append(PhotoSite.photoFigure(p,viewer.open,i,name)));
+    section.append(head,grid);parent.append(section);
+    const link=document.createElement("a");link.href="#"+id;link.textContent=name;nav.append(link);
   }
-  const groups=new Map();
-  data.forEach((p,i)=>{if(!groups.has(p.category))groups.set(p.category,[]);groups.get(p.category).push([p,i])});
-  [...groups.entries()].sort((a,b)=>a[0].localeCompare(b[0])).forEach(([name,items])=>{
-    const s=document.createElement('section');s.className='place';
-    const h=document.createElement('div');h.className='place-head';
-    h.innerHTML='<h2></h2><span class="count"></span>';
-    h.querySelector('h2').textContent=name;h.querySelector('.count').textContent=items.length+' photographs';
-    const g=document.createElement('div');g.className='grid';
-    items.forEach(([p,i])=>{const f=document.createElement('figure'),im=document.createElement('img');
-      im.src=src(p);im.alt=name;im.loading='lazy';im.onclick=()=>open(i);f.append(im);g.append(f)});
-    s.append(h,g);$('places').append(s);
-  });
+  try{
+    const [photos,iphone]=await Promise.all([
+      fetch("gallery.json?v="+Date.now()).then(r=>r.json()),
+      fetch("iphone.json?v="+Date.now()).then(r=>r.ok?r.json():[]).catch(()=>[])
+    ]);
+    viewer.setItems(photos);
+    const iphoneSet=new Set(iphone);
+    const iphoneItems=photos.map((p,i)=>[p,i]).filter(([p])=>iphoneSet.has(p.path));
+    if(iphoneItems.length)addSection(document.getElementById("iphone"),"By iPhone",iphoneItems,photos);
+    const groups=new Map();
+    photos.forEach((p,i)=>{
+      if(!groups.has(p.category))groups.set(p.category,[]);
+      groups.get(p.category).push([p,i]);
+    });
+    [...groups.entries()].sort((a,b)=>a[0].localeCompare(b[0])).forEach(([name,items])=>{
+      addSection(document.getElementById("places"),name,items,photos);
+    });
+    status.textContent=photos.length?"":"No photographs yet.";
+  }catch(e){status.textContent="Archive could not load."}
 });
 </script>
 </body>
