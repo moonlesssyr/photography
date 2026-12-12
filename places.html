@@ -26,7 +26,7 @@
 <h1 data-i18n="places.title">Places.</h1>
 <p data-i18n="places.kicker">An archive of places lived in, passed through, and remembered.</p>
 </section>
-<section class="project-index" id="placeGrid"></section>
+<section class="place-list" id="placeGrid"></section>
 <p class="empty" id="status"></p>
 </main>
 
@@ -44,16 +44,18 @@ window.addEventListener("DOMContentLoaded",async()=>{
     photos.forEach(p=>{if(!groups.has(p.category))groups.set(p.category,[]);groups.get(p.category).push(p)});
     [...groups.entries()].sort((a,b)=>a[0].localeCompare(b[0])).forEach(([name,items],i)=>{
       const a=document.createElement("a");
-      a.className="project-card";
+      a.className="place-list-row";
       a.href="place.html?place="+encodeURIComponent(name);
       const coverPath=covers[name];
       const cover=items.find(p=>p.path===coverPath)||items[0];
-      const img=document.createElement("img");img.src=PhotoSite.src(cover);img.alt=name;img.loading="lazy";
-      const meta=document.createElement("div");meta.className="project-card-meta";
-      const n=document.createElement("span");n.textContent=String(i+1).padStart(2,"0");
+      const meta=document.createElement("div");meta.className="place-list-meta";
+      const n=document.createElement("span");n.className="place-list-number";n.textContent=String(i+1).padStart(2,"0");
       const title=document.createElement("h2");title.textContent=zh()?(translations[name]||name):name;
-      const count=document.createElement("span");count.textContent=items.length;
-      meta.append(n,title,count);a.append(img,meta);root.append(a);
+      const count=document.createElement("span");count.className="place-list-count";count.textContent=items.length+" photos";
+      meta.append(n,title,count);
+      const thumb=document.createElement("div");thumb.className="place-list-thumb";
+      const img=document.createElement("img");img.src=PhotoSite.src(cover);img.alt=name;img.loading="lazy";
+      thumb.append(img);a.append(meta,thumb);root.append(a);
     });
   }
   try{
