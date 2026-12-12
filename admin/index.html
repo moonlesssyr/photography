@@ -45,6 +45,9 @@ pre{white-space:pre-wrap;font-size:12px}
 <input id="place" type="text" list="placeList" required placeholder="e.g. Hong Kong, Amsterdam, Shanxi">
 <datalist id="placeList"></datalist>
 </label>
+<label>Chinese place name <span class="muted">(optional)</span>
+<input id="placeZh" type="text" placeholder="e.g. 香港, 阿姆斯特丹, 山西">
+</label>
 <label>Photos
 <input id="files" type="file" accept="image/jpeg,image/png,image/webp" multiple required>
 </label>
@@ -81,10 +84,11 @@ pre{white-space:pre-wrap;font-size:12px}
 <div id="storyList"></div>
 
 <h2>Public contact</h2>
-<p class="muted">Optional. Use a dedicated photography email or a public social profile, not a private address.</p>
-<label>Button label<input id="contactLabel" type="text" placeholder="Instagram / Xiaohongshu / Email me"></label>
-<label>Public link<input id="contactUrl" type="text" placeholder="https://... or mailto:..."></label>
-<button id="saveContact" type="button">Save public contact</button>
+<p class="muted">These appear as small contact buttons on the Collaborate page.</p>
+<label>Email<input id="contactEmail" type="text" placeholder="name@example.com"></label>
+<label>Xiaohongshu profile URL<input id="contactXhs" type="text" placeholder="Paste your public profile link"></label>
+<label>Instagram profile URL<input id="contactInstagram" type="text" placeholder="https://www.instagram.com/..."></label>
+<button id="saveContact" type="button">Save public contacts</button>
 <pre id="contactStatus"></pre>
 
 <h2>Manage photographs</h2>
@@ -103,7 +107,7 @@ const $=id=>document.getElementById(id);
 const owner="moonlesssyr",repo="photography",branch="main";
 const api="https://api.github.com/repos/"+owner+"/"+repo+"/contents/";
 const tokenKey="yanruPhotographyGitHubToken";
-let gallery=[],featured=[],iphone=[],stories=[],contact={},uploadItems=[];
+let gallery=[],featured=[],iphone=[],stories=[],contact={},placeTranslations={},uploadItems=[];
 
 const headers=()=>({Authorization:"Bearer "+$("token").value,Accept:"application/vnd.github+json","Content-Type":"application/json"});
 const enc=s=>btoa(unescape(encodeURIComponent(s)));
@@ -139,12 +143,13 @@ async function saveList(name,list,message){
 }
 async function loadData(){
   const stamp=Date.now();
-  [gallery,featured,iphone,stories,contact]=await Promise.all([
+  [gallery,featured,iphone,stories,contact,placeTranslations]=await Promise.all([
     fetch("../gallery.json?v="+stamp).then(r=>r.json()),
     fetch("../featured.json?v="+stamp).then(r=>r.ok?r.json():[]).catch(()=>[]),
     fetch("../iphone.json?v="+stamp).then(r=>r.ok?r.json():[]).catch(()=>[]),
     fetch("../stories.json?v="+stamp).then(r=>r.ok?r.json():[]).catch(()=>[]),
-    fetch("../contact.json?v="+stamp).then(r=>r.ok?r.json():{}).catch(()=>({}))
+    fetch("../contact.json?v="+stamp).then(r=>r.ok?r.json():{}).catch(()=>({})),
+    fetch("../place-translations.json?v="+stamp).then(r=>r.ok?r.json():{}).catch(()=>({}))
   ]);
   renderPlaces();renderFeatured();renderManage();renderStoryGrid();renderStoryList();renderContact();
   fetch("../site-stats.json?v="+stamp).then(r=>r.json()).then(s=>{
@@ -193,8 +198,9 @@ function renderStoryList(){
   });
 }
 function renderContact(){
-  $("contactLabel").value=contact.label||"";
-  $("contactUrl").value=contact.url||"";
+  $("contactEmail").value=(contact.email||"").replace(/^mailto:/,"");
+  $("contactXhs").value=contact.xiaohongshu||"";
+  $("contactInstagram").value=contact.instagram||"";
 }
 function renderManage(){
   const place=$("managePlace").value;$("manageGrid").replaceChildren();
@@ -262,6 +268,8 @@ $("uploadForm").onsubmit=async e=>{
     $("status").textContent=log.join("\n");
   }
   try{
+    const zh=$("placeZh").value.trim();
+    if(zh&&place){placeTranslations[place]=zh;await saveList("place-translations.json",placeTranslations,"Update place translations")}
     if($("featureNew").checked&&added.length){featured=[...new Set([...featured,...added])];await saveList("featured.json",featured,"Update homepage selection")}
     if($("iphoneNew").checked&&added.length){iphone=[...new Set([...iphone,...added])];await saveList("iphone.json",iphone,"Update iPhone collection")}
     if(added.length)await triggerDeploy();
@@ -314,9 +322,14 @@ $("saveStory").onclick=async()=>{
 
 $("saveContact").onclick=async()=>{
   if(!$("token").value){$("contactStatus").textContent="Enter your GitHub token first.";return}
-  contact={label:$("contactLabel").value.trim(),url:$("contactUrl").value.trim()};
+  const email=$("contactEmail").value.trim();
+  contact={
+    email:email?("mailto:"+email):"",
+    xiaohongshu:$("contactXhs").value.trim(),
+    instagram:$("contactInstagram").value.trim()
+  };
   try{
-    await saveList("contact.json",contact,"Update public contact");
+    await saveList("contact.json",contact,"Update public contacts");
     await triggerDeploy();
     $("contactStatus").textContent="Public contact saved.";
   }catch(err){$("contactStatus").textContent=err.message}
