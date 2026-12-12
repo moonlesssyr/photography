@@ -40,9 +40,10 @@ window.addEventListener("DOMContentLoaded",async()=>{
   PhotoSite.initLanguage();
   const root=document.getElementById("stories"),status=document.getElementById("status");
   try{
-    const [stories,pride,photos]=await Promise.all([
+    const [stories,pride,phone,photos]=await Promise.all([
       fetch("stories.json?v="+Date.now()).then(r=>r.json()),
       fetch("pride.json?v="+Date.now()).then(r=>r.ok?r.json():[]).catch(()=>[]),
+      fetch("iphone.json?v="+Date.now()).then(r=>r.ok?r.json():[]).catch(()=>[]),
       fetch("gallery.json?v="+Date.now()).then(r=>r.json())
     ]);
     if(pride.length){
@@ -54,6 +55,15 @@ window.addEventListener("DOMContentLoaded",async()=>{
       const p=document.createElement("p");p.className="story-desc";p.dataset.i18n="pride.intro";p.textContent="Photographs from Pride and LGBTQ+ community events.";
       a.append(meta,h,p);root.append(a);
     }
+    if(phone.length){
+      const cover=photos.find(p=>p.path===phone[0]);
+      const a=document.createElement("a");a.className="story-card";a.href="phone.html";
+      if(cover){const frame=document.createElement("div");frame.className="story-cover";const im=document.createElement("img");im.src=PhotoSite.src(cover);im.alt="Shot on phone";im.loading="lazy";frame.append(im);a.append(frame)}
+      const meta=document.createElement("div");meta.className="story-meta";meta.textContent="Collection";
+      const h=document.createElement("h2");h.dataset.i18n="phone.title";h.textContent="Shot on phone";
+      const p=document.createElement("p");p.className="story-desc";p.dataset.i18n="phone.intro";p.textContent="Occasional photographs made with a phone.";
+      a.append(meta,h,p);root.append(a);
+    }
     stories.forEach(s=>{
       const a=document.createElement("a");a.className="story-card";a.href="stories/"+encodeURIComponent(s.slug)+".html";
       if(s.cover){const frame=document.createElement("div");frame.className="story-cover";const im=document.createElement("img");im.src=PhotoSite.src({path:s.cover});im.alt=s.title;im.loading="lazy";frame.append(im);a.append(frame)}
@@ -63,7 +73,7 @@ window.addEventListener("DOMContentLoaded",async()=>{
       a.append(meta,h,p);root.append(a);
     });
     PhotoSite.applyLanguage(document.documentElement.lang.startsWith("zh")?"zh":"en");
-    status.textContent=(stories.length||pride.length)?"":"No stories published yet.";
+    status.textContent=(stories.length||pride.length||phone.length)?"":"No stories published yet.";
   }catch(e){status.textContent="Stories could not load."}
 });
 </script>
