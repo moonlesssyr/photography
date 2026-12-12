@@ -398,7 +398,8 @@ function renderPlaceNote(){
   $("placeNoteZh").value=note.zh||"";
 }
 function orderedPathsForPlace(place){
-  const paths=gallery.filter(p=>p.category===place).map(p=>p.path);
+  const excluded=new Set([...iphone,...pride]);
+  const paths=gallery.filter(p=>p.category===place&&!excluded.has(p.path)).map(p=>p.path);
   const saved=Array.isArray(albumOrders[place])?albumOrders[place]:[];
   return [...saved.filter(x=>paths.includes(x)),...paths.filter(x=>!saved.includes(x))];
 }
