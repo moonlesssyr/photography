@@ -27,7 +27,7 @@
 <div>
 <div class="eyebrow" id="placeCount"></div>
 <h1 id="placeTitle"></h1>
-<p class="place-description" id="placeDescription" hidden></p>
+<div class="place-description" id="placeDescription" hidden></div>
 </div>
 </section>
 <section class="place-photo-grid" id="placeGallery"></section>
@@ -54,11 +54,12 @@ window.addEventListener("DOMContentLoaded",async()=>{
   const viewer=PhotoSite.createViewer();
   let items=[],translations={};
   try{
-    const [photos,t,orders,notes]=await Promise.all([
+    const [photos,t,orders,notes,photoNotes]=await Promise.all([
       fetch("gallery.json?v="+Date.now()).then(r=>r.json()),
       fetch("place-translations.json?v="+Date.now()).then(r=>r.ok?r.json():{}).catch(()=>({})),
       fetch("place-photo-order.json?v="+Date.now()).then(r=>r.ok?r.json():{}).catch(()=>({})),
-      fetch("place-notes.json?v="+Date.now()).then(r=>r.ok?r.json():{}).catch(()=>({}))
+      fetch("place-notes.json?v="+Date.now()).then(r=>r.ok?r.json():{}).catch(()=>({})),
+      fetch("photo-notes.json?v="+Date.now()).then(r=>r.ok?r.json():{}).catch(()=>({}))
     ]);
     translations=t;
     const raw=photos.filter(p=>p.category===name);
@@ -80,17 +81,48 @@ window.addEventListener("DOMContentLoaded",async()=>{
       const text=document.documentElement.lang.startsWith("zh")
         ? (note.zh||note.en||"")
         : (note.en||note.zh||"");
-      desc.textContent=text;
+      desc.replaceChildren();
       desc.hidden=!text;
+      if(text){
+        if(text.length<=520){
+          const p=document.createElement("p");p.textContent=text;desc.append(p);
+        }else{
+          const preview=document.createElement("p");preview.textContent=text.slice(0,420).trimEnd()+"…";
+          const details=document.createElement("details");details.className="expandable-note";
+          const summary=document.createElement("summary");
+          summary.textContent=document.documentElement.lang.startsWith("zh")?"展开":"Read more";
+          const full=document.createElement("p");full.textContent=text;
+          details.append(summary,full);desc.append(preview,details);
+        }
+      }
     }
     items.forEach((p,i)=>{
       const f=PhotoSite.photoFigure(p,viewer.open,i,localName());
       f.className="place-photo-item";
       f.dataset.index=i;
+      const note=photoNotes[p.path]||{};
+      const noteText=document.documentElement.lang.startsWith("zh")
+        ? (note.zh||note.en||"")
+        : (note.en||note.zh||"");
+      if(noteText){
+        if(noteText.length<=220){
+          const caption=document.createElement("figcaption");
+          caption.className="photo-note";
+          caption.textContent=noteText;
+          f.append(caption);
+        }else{
+          const details=document.createElement("details");
+          details.className="photo-note photo-note-long";
+          const summary=document.createElement("summary");
+          summary.textContent=noteText.slice(0,160).trimEnd()+"…";
+          const full=document.createElement("p");full.textContent=noteText;
+          details.append(summary,full);f.append(details);
+        }
+      }
       root.append(f);
     });
     updateText();
-    window.addEventListener("moonless-language-changed",updateText);
+    window.addEventListener("moonless-language-changed",()=>location.reload());
   }catch(e){location.href="places.html?v=places-20261212-4"}
 });
 </script>
