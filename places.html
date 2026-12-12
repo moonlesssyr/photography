@@ -36,7 +36,7 @@
 window.addEventListener("DOMContentLoaded",async()=>{
   PhotoSite.toggleStoriesLinks();PhotoSite.initLanguage();
   const root=document.getElementById("placeGrid"),status=document.getElementById("status");
-  let photos=[],translations={};
+  let photos=[],translations={},covers={};
   const zh=()=>document.documentElement.lang.startsWith("zh");
   function render(){
     root.replaceChildren();
@@ -46,7 +46,9 @@ window.addEventListener("DOMContentLoaded",async()=>{
       const a=document.createElement("a");
       a.className="project-card";
       a.href="place.html?place="+encodeURIComponent(name);
-      const img=document.createElement("img");img.src=PhotoSite.src(items[0]);img.alt=name;img.loading="lazy";
+      const coverPath=covers[name];
+      const cover=items.find(p=>p.path===coverPath)||items[0];
+      const img=document.createElement("img");img.src=PhotoSite.src(cover);img.alt=name;img.loading="lazy";
       const meta=document.createElement("div");meta.className="project-card-meta";
       const n=document.createElement("span");n.textContent=String(i+1).padStart(2,"0");
       const title=document.createElement("h2");title.textContent=zh()?(translations[name]||name):name;
@@ -55,9 +57,10 @@ window.addEventListener("DOMContentLoaded",async()=>{
     });
   }
   try{
-    [photos,translations]=await Promise.all([
+    [photos,translations,covers]=await Promise.all([
       fetch("gallery.json?v="+Date.now()).then(r=>r.json()),
-      fetch("place-translations.json?v="+Date.now()).then(r=>r.ok?r.json():{}).catch(()=>({}))
+      fetch("place-translations.json?v="+Date.now()).then(r=>r.ok?r.json():{}).catch(()=>({})),
+      fetch("place-covers.json?v="+Date.now()).then(r=>r.ok?r.json():{}).catch(()=>({}))
     ]);
     render();window.addEventListener("moonless-language-changed",render);
   }catch(e){status.textContent="Archive could not load."}
