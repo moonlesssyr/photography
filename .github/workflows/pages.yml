@@ -26,6 +26,10 @@ on:
       - "build.py"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
+concurrency:
+  group: photography-pages
+  cancel-in-progress: true
+
 permissions:
   contents: read
   pages: write
