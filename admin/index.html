@@ -45,6 +45,7 @@ input[type=password],input[type=text]{width:100%}button{cursor:pointer}.check{di
 </label>
 <p class="muted">High quality is recommended for the portfolio. Original quality uses more storage and may load more slowly.</p>
 <label class="check"><input id="featureNew" type="checkbox"> Add these photographs to homepage selection</label>
+<label class="check"><input id="iphoneNew" type="checkbox"> Shot on iPhone</label>
 <button id="submit">Upload to GitHub</button>
 </form>
 <pre id="status"></pre>
@@ -143,6 +144,12 @@ $('uploadForm').onsubmit=async e=>{
       if(old)list=JSON.parse(decodeURIComponent(escape(atob(old.content.replace(/\n/g,'')))));
       list=[...new Set([...list,...added])];
       await put('featured.json',enc(JSON.stringify(list,null,2)),'Update homepage selection',old?.sha);
+    }
+    if($('iphoneNew').checked&&added.length){
+      const old=await getFile('iphone.json');let list=[];
+      if(old)list=JSON.parse(decodeURIComponent(escape(atob(old.content.replace(/\n/g,'')))));
+      list=[...new Set([...list,...added])];
+      await put('iphone.json',enc(JSON.stringify(list,null,2)),'Update iPhone collection',old?.sha);
     }
     log.push('Upload complete. The site will update after deployment.');
   }catch(err){log.push(err.message)}
