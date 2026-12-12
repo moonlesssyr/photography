@@ -1,0 +1,15 @@
+{
+  "name": "Yanru Photography",
+  "short_name": "Yanru Photo",
+  "start_url": "/photography/",
+  "display": "standalone",
+  "background_color": "#f4f1ea",
+  "theme_color": "#f4f1ea",
+  "icons": [
+    {
+      "src": "favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
