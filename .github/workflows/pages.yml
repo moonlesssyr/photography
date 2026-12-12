@@ -15,6 +15,7 @@ on:
       - "pride.html"
       - "contact.json"
       - "place-translations.json"
+      - "place-covers.json"
       - "404.html"
       - "site.css"
       - "site.js"
