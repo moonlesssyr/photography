@@ -18,7 +18,7 @@ pre{white-space:pre-wrap;font-size:12px}
 .card .tag{position:absolute;left:6px;right:6px;bottom:6px;background:#111c;color:#fff;padding:5px 7px;font-size:10px;text-align:center}
 .upload-item{position:relative;background:#ddd;aspect-ratio:1;overflow:hidden;border:2px solid transparent}
 .upload-item img{width:100%;height:100%;object-fit:cover}.upload-item.uploaded{border-color:var(--ok)}.upload-item.failed{border-color:var(--bad)}.upload-item.uploading{border-color:var(--warn)}.upload-item.possible-duplicate{border-color:#65758b}.existing-box{margin:14px 0 20px}.existing-box>strong{display:block;margin-bottom:3px}.existing-grid{margin-bottom:0}.existing-grid .card{aspect-ratio:4/3}.existing-grid .card .tag{background:#24303dcc}
-.toolbar{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:end}.danger{border-color:#b14a4a;color:#8f3030}
+.toolbar{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:end}.danger{border-color:#b14a4a;color:#8f3030}.order-list{margin:16px 0;border-top:1px solid var(--line)}.order-item{display:grid;grid-template-columns:36px 1fr auto;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}.order-item .order-num{color:var(--muted);font-size:12px}.order-actions{display:flex;gap:6px}.order-actions button{padding:6px 9px}
 @media(max-width:620px){body{margin:10px auto}.toolbar{grid-template-columns:1fr}}
 </style>
 </head>
@@ -96,6 +96,12 @@ pre{white-space:pre-wrap;font-size:12px}
 <button id="saveCover" type="button">Save place cover</button>
 <pre id="coverStatus"></pre>
 
+<h2>Place order</h2>
+<p class="muted">Choose the order in which places appear on the public Places page.</p>
+<div class="order-list" id="placeOrderList"></div>
+<button id="savePlaceOrder" type="button">Save place order</button>
+<pre id="placeOrderStatus"></pre>
+
 <h2>Stories / projects</h2>
 <p class="muted">Create a photo essay or project from existing photographs. You can also add one YouTube or Vimeo URL.</p>
 <label>Title<input id="storyTitle" type="text" placeholder="e.g. Winter in Shanxi"></label>
@@ -132,7 +138,7 @@ const $=id=>document.getElementById(id);
 const owner="moonlesssyr",repo="photography",branch="main";
 const api="https://api.github.com/repos/"+owner+"/"+repo+"/contents/";
 const tokenKey="yanruPhotographyGitHubToken";
-let gallery=[],featured=[],iphone=[],pride=[],stories=[],contact={},placeTranslations={},placeCovers={},uploadItems=[];
+let gallery=[],featured=[],iphone=[],pride=[],stories=[],contact={},placeTranslations={},placeCovers={},placeOrder=[],uploadItems=[];
 
 const headers=()=>({Authorization:"Bearer "+$("token").value,Accept:"application/vnd.github+json","Content-Type":"application/json"});
 const enc=s=>btoa(unescape(encodeURIComponent(s)));
@@ -173,7 +179,7 @@ async function saveList(name,list,message){
 }
 async function loadData(){
   const stamp=Date.now();
-  [gallery,featured,iphone,pride,stories,contact,placeTranslations,placeCovers]=await Promise.all([
+  [gallery,featured,iphone,pride,stories,contact,placeTranslations,placeCovers,placeOrder]=await Promise.all([
     fetch("../gallery.json?v="+stamp).then(r=>r.json()),
     fetch("../featured.json?v="+stamp).then(r=>r.ok?r.json():[]).catch(()=>[]),
     fetch("../iphone.json?v="+stamp).then(r=>r.ok?r.json():[]).catch(()=>[]),
@@ -181,9 +187,10 @@ async function loadData(){
     fetch("../stories.json?v="+stamp).then(r=>r.ok?r.json():[]).catch(()=>[]),
     fetch("../contact.json?v="+stamp).then(r=>r.ok?r.json():{}).catch(()=>({})),
     fetch("../place-translations.json?v="+stamp).then(r=>r.ok?r.json():{}).catch(()=>({})),
-    fetch("../place-covers.json?v="+stamp).then(r=>r.ok?r.json():{}).catch(()=>({}))
+    fetch("../place-covers.json?v="+stamp).then(r=>r.ok?r.json():{}).catch(()=>({})),
+    fetch("../place-order.json?v="+stamp).then(r=>r.ok?r.json():[]).catch(()=>[])
   ]);
-  renderPlaces();renderExisting();renderFeatured();renderManage();renderStoryGrid();renderStoryList();renderContact();renderCoverGrid();
+  renderPlaces();renderExisting();renderFeatured();renderManage();renderStoryGrid();renderStoryList();renderContact();renderCoverGrid();renderPlaceOrder();
   fetch("../site-stats.json?v="+stamp).then(r=>r.json()).then(s=>{
     $("siteStats").textContent=s.photographs+" photographs · "+s.places+" places";
   }).catch(()=>{$("siteStats").textContent="Site statistics will appear after the next publish."});
@@ -209,6 +216,10 @@ function renderExisting(){
 }
 function renderPlaces(){
   const places=[...new Set(gallery.map(p=>p.category))].sort();
+  placeOrder=[
+    ...placeOrder.filter(x=>places.includes(x)),
+    ...places.filter(x=>!placeOrder.includes(x))
+  ];
   $("placeList").replaceChildren();
   $("managePlace").innerHTML='<option value="">All places</option>';
   $("coverPlace").innerHTML='<option value="">Choose a place</option>';
@@ -236,6 +247,21 @@ function renderCoverGrid(){
   const place=$("coverPlace").value,root=$("coverGrid");root.replaceChildren();
   if(!place)return;
   gallery.filter(p=>p.category===place).forEach(p=>root.append(coverCard(p,placeCovers[place]===p.path)));
+}
+function renderPlaceOrder(){
+  const root=$("placeOrderList");if(!root)return;
+  root.replaceChildren();
+  placeOrder.forEach((place,i)=>{
+    const row=document.createElement("div");row.className="order-item";
+    const num=document.createElement("span");num.className="order-num";num.textContent=String(i+1).padStart(2,"0");
+    const name=document.createElement("strong");name.textContent=place;
+    const actions=document.createElement("div");actions.className="order-actions";
+    const up=document.createElement("button");up.type="button";up.textContent="↑";up.disabled=i===0;
+    const down=document.createElement("button");down.type="button";down.textContent="↓";down.disabled=i===placeOrder.length-1;
+    up.onclick=()=>{[placeOrder[i-1],placeOrder[i]]=[placeOrder[i],placeOrder[i-1]];renderPlaceOrder()};
+    down.onclick=()=>{[placeOrder[i+1],placeOrder[i]]=[placeOrder[i],placeOrder[i+1]];renderPlaceOrder()};
+    actions.append(up,down);row.append(num,name,actions);root.append(row);
+  });
 }
 function renderFeatured(){
   const set=new Set(featured),filter=$("featuredFilter")?.value||"all",root=$("featuredGrid");
@@ -354,7 +380,7 @@ $("uploadForm").onsubmit=async e=>{
     if($("prideNew").checked&&added.length){pride=[...new Set([...pride,...added])];await saveList("pride.json",pride,"Update Pride collection")}
     if(added.length){
       added.forEach(path=>gallery.push({path,title:path.split("/").pop().replace(/\.[^.]+$/,""),category:place}));
-      renderExisting();renderPlaces();renderCoverGrid();
+      renderExisting();renderPlaces();renderCoverGrid();renderPlaceOrder();
       await triggerDeploy();
     }
     log.push("Finished. Publishing the site.");
@@ -374,6 +400,15 @@ $("saveCover").onclick=async()=>{
     await triggerDeploy();
     $("coverStatus").textContent="Place cover saved.";
   }catch(err){$("coverStatus").textContent=err.message}
+};
+
+$("savePlaceOrder").onclick=async()=>{
+  if(!$("token").value){$("placeOrderStatus").textContent="Enter your GitHub token first.";return}
+  try{
+    await saveList("place-order.json",placeOrder,"Update place order");
+    await triggerDeploy();
+    $("placeOrderStatus").textContent="Place order saved and publishing.";
+  }catch(err){$("placeOrderStatus").textContent=err.message}
 };
 
 $("saveStory").onclick=async()=>{
