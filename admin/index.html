@@ -22,7 +22,7 @@ pre{white-space:pre-wrap;font-size:12px}
 .admin-nav{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin:28px 0}.admin-nav button{background:#faf8f3;text-align:left;border-color:var(--line);font-size:12px}.admin-nav button:hover{background:#fff}
 .admin-section{border:1px solid var(--line);background:#faf8f3;margin:12px 0}.admin-section>summary{list-style:none;cursor:pointer;padding:18px 20px;font:400 23px Georgia,serif;display:flex;justify-content:space-between;align-items:center}.admin-section>summary::-webkit-details-marker{display:none}.admin-section>summary:after{content:"+";font:18px system-ui;color:var(--muted)}.admin-section[open]>summary:after{content:"−"}.admin-body{padding:0 20px 22px;border-top:1px solid var(--line)}
 .subsection{border-top:1px solid var(--line);padding:0}.subsection>summary{cursor:pointer;padding:15px 0;font-weight:650}.subsection-body{padding:0 0 20px}
-.album-order-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(135px,1fr));gap:10px;margin:16px 0}.album-order-card{background:#fff;border:1px solid var(--line);padding:7px;cursor:grab}.album-order-card.dragging{opacity:.35}.album-order-card img{width:100%;aspect-ratio:1;object-fit:cover}.album-order-meta{display:grid;grid-template-columns:28px 1fr;gap:6px;align-items:center;margin-top:6px}.album-order-meta span{font-size:11px;color:var(--muted)}.album-order-actions{display:flex;gap:4px;justify-content:flex-end}.album-order-actions button{padding:3px 7px;font-size:12px}
+.album-order-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(135px,1fr));gap:10px;margin:16px 0}.album-order-card{position:relative;background:#fff;border:1px solid var(--line);padding:7px;cursor:grab}.album-order-card.selected{outline:3px solid #222}.album-order-select{position:absolute;top:10px;left:10px;width:22px;height:22px;z-index:2}.album-bulk-toolbar{margin:12px 0 0}.album-bulk-toolbar button{padding:8px 10px}.album-order-card.dragging{opacity:.35}.album-order-card img{width:100%;aspect-ratio:1;object-fit:cover}.album-order-meta{display:grid;grid-template-columns:28px 1fr;gap:6px;align-items:center;margin-top:6px}.album-order-meta span{font-size:11px;color:var(--muted)}.album-order-actions{display:flex;gap:4px;justify-content:flex-end}.album-order-actions button{padding:3px 7px;font-size:12px}
 @media(max-width:760px){.admin-nav{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:620px){body{margin:10px auto}.toolbar{grid-template-columns:1fr}.admin-section>summary{padding:15px}.admin-body{padding:0 15px 18px}.album-order-grid{grid-template-columns:repeat(2,1fr)}}
 </style>
@@ -172,6 +172,15 @@ pre{white-space:pre-wrap;font-size:12px}
 <label>Place
 <select id="albumOrderPlace"><option value="">Choose a place</option></select>
 </label>
+<div class="row album-bulk-toolbar">
+<button id="selectAllAlbum" type="button">Select all</button>
+<button id="clearAlbumSelection" type="button">Clear</button>
+<button id="moveAlbumTop" type="button">Move selected to top</button>
+<button id="moveAlbumUp" type="button">Move selected up</button>
+<button id="moveAlbumDown" type="button">Move selected down</button>
+<button id="moveAlbumBottom" type="button">Move selected to bottom</button>
+</div>
+<p class="muted" id="albumSelectionCount">0 selected</p>
 <div class="album-order-grid" id="albumOrderGrid"></div>
 <button id="saveAlbumOrder" type="button">Save album order</button>
 <pre id="albumOrderStatus"></pre>
@@ -223,7 +232,7 @@ const $=id=>document.getElementById(id);
 const owner="moonlesssyr",repo="photography",branch="main";
 const api="https://api.github.com/repos/"+owner+"/"+repo+"/contents/";
 const tokenKey="yanruPhotographyGitHubToken";
-let gallery=[],featured=[],iphone=[],pride=[],stories=[],contact={},placeTranslations={},placeCovers={},placeOrder=[],albumOrders={},placeNotes={},photoNotes={},selectedPhotoNotePath="",uploadItems=[];
+let gallery=[],featured=[],iphone=[],pride=[],stories=[],contact={},placeTranslations={},placeCovers={},placeOrder=[],albumOrders={},placeNotes={},photoNotes={},selectedPhotoNotePath="",selectedAlbumPaths=new Set(),uploadItems=[];
 
 const headers=()=>({Authorization:"Bearer "+$("token").value,Accept:"application/vnd.github+json","Content-Type":"application/json"});
 const enc=s=>btoa(unescape(encodeURIComponent(s)));
@@ -401,24 +410,68 @@ function moveAlbumItem(place,from,to){
   albumOrders[place]=order;
   renderAlbumOrder();
 }
+function updateAlbumSelectionCount(){
+  const el=$("albumSelectionCount");
+  if(el)el.textContent=selectedAlbumPaths.size+" selected";
+}
+function moveSelectedAlbum(place,direction){
+  const order=orderedPathsForPlace(place);
+  if(!selectedAlbumPaths.size)return;
+  if(direction==="top"){
+    albumOrders[place]=[
+      ...order.filter(x=>selectedAlbumPaths.has(x)),
+      ...order.filter(x=>!selectedAlbumPaths.has(x))
+    ];
+  }else if(direction==="bottom"){
+    albumOrders[place]=[
+      ...order.filter(x=>!selectedAlbumPaths.has(x)),
+      ...order.filter(x=>selectedAlbumPaths.has(x))
+    ];
+  }else if(direction==="up"){
+    const next=[...order];
+    for(let i=1;i<next.length;i++){
+      if(selectedAlbumPaths.has(next[i])&&!selectedAlbumPaths.has(next[i-1])){
+        [next[i-1],next[i]]=[next[i],next[i-1]];
+      }
+    }
+    albumOrders[place]=next;
+  }else if(direction==="down"){
+    const next=[...order];
+    for(let i=next.length-2;i>=0;i--){
+      if(selectedAlbumPaths.has(next[i])&&!selectedAlbumPaths.has(next[i+1])){
+        [next[i],next[i+1]]=[next[i+1],next[i]];
+      }
+    }
+    albumOrders[place]=next;
+  }
+  renderAlbumOrder();
+}
 function renderAlbumOrder(){
   const place=$("albumOrderPlace")?.value||"",root=$("albumOrderGrid");
   if(!root)return;
   root.replaceChildren();
-  if(!place)return;
+  if(!place){selectedAlbumPaths.clear();updateAlbumSelectionCount();return}
   const byPath=new Map(gallery.filter(p=>p.category===place).map(p=>[p.path,p]));
   const order=orderedPathsForPlace(place);
   albumOrders[place]=order;
   order.forEach((path,i)=>{
     const p=byPath.get(path);if(!p)return;
     const card=document.createElement("div");card.className="album-order-card";card.draggable=true;card.dataset.index=i;
+    if(selectedAlbumPaths.has(path))card.classList.add("selected");
+    const select=document.createElement("input");select.type="checkbox";select.className="album-order-select";
+    select.checked=selectedAlbumPaths.has(path);
+    select.onclick=e=>e.stopPropagation();
+    select.onchange=()=>{
+      if(select.checked)selectedAlbumPaths.add(path);else selectedAlbumPaths.delete(path);
+      card.classList.toggle("selected",select.checked);updateAlbumSelectionCount();
+    };
     const img=document.createElement("img");img.src=imageUrl(path);img.alt=place;img.loading="lazy";
     const meta=document.createElement("div");meta.className="album-order-meta";
     const num=document.createElement("span");num.textContent=String(i+1).padStart(2,"0");
     const actions=document.createElement("div");actions.className="album-order-actions";
     const up=document.createElement("button");up.type="button";up.textContent="↑";up.disabled=i===0;up.onclick=()=>moveAlbumItem(place,i,i-1);
     const down=document.createElement("button");down.type="button";down.textContent="↓";down.disabled=i===order.length-1;down.onclick=()=>moveAlbumItem(place,i,i+1);
-    actions.append(up,down);meta.append(num,actions);card.append(img,meta);
+    actions.append(up,down);meta.append(num,actions);card.append(select,img,meta);
     card.addEventListener("dragstart",e=>{card.classList.add("dragging");e.dataTransfer.setData("text/plain",String(i))});
     card.addEventListener("dragend",()=>card.classList.remove("dragging"));
     card.addEventListener("dragover",e=>e.preventDefault());
@@ -430,6 +483,7 @@ function renderAlbumOrder(){
     });
     root.append(card);
   });
+  updateAlbumSelectionCount();
 }
 function renderFeatured(){
   const set=new Set(featured),filter=$("featuredFilter")?.value||"all",root=$("featuredGrid");
@@ -473,8 +527,17 @@ $("place").addEventListener("input",()=>{
 });
 $("managePlace").onchange=renderManage;
 $("coverPlace").onchange=renderCoverGrid;
-$("albumOrderPlace").onchange=renderAlbumOrder;
+$("albumOrderPlace").onchange=()=>{selectedAlbumPaths.clear();renderAlbumOrder()};
 $("notePlace").onchange=renderPlaceNote;
+$("selectAllAlbum").onclick=()=>{
+  const place=$("albumOrderPlace").value;if(!place)return;
+  selectedAlbumPaths=new Set(orderedPathsForPlace(place));renderAlbumOrder();
+};
+$("clearAlbumSelection").onclick=()=>{selectedAlbumPaths.clear();renderAlbumOrder()};
+$("moveAlbumTop").onclick=()=>moveSelectedAlbum($("albumOrderPlace").value,"top");
+$("moveAlbumUp").onclick=()=>moveSelectedAlbum($("albumOrderPlace").value,"up");
+$("moveAlbumDown").onclick=()=>moveSelectedAlbum($("albumOrderPlace").value,"down");
+$("moveAlbumBottom").onclick=()=>moveSelectedAlbum($("albumOrderPlace").value,"bottom");
 $("photoNotePlace").onchange=renderPhotoNoteGrid;
 $("featuredFilter").onchange=renderFeatured;
 
