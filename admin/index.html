@@ -1,1 +1,108 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Upload photographs</title><style>body{max-width:650px;margin:50px auto;padding:20px;font:16px system-ui;background:#faf9f6;color:#222}label{display:block;margin:20px 0}input,select,button{display:block;padding:10px;font:inherit;max-width:100%}input[type=password]{width:90%}a{color:inherit}pre{white-space:pre-wrap}</style><a href="../">← Gallery</a><h1>Upload photographs</h1><p>Use a fine-grained GitHub token restricted to this repository, with Contents read/write permission. The token stays in this page's memory and is sent only to GitHub. It is not saved.</p><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Create a token</a><form id="form"><label>GitHub token<input id="token" type="password" required autocomplete="off"></label><label>Collection<select id="category"><option>Travel</option><option>Street</option><option>Nature</option><option>Architecture</option><option>Everyday</option></select></label><label>Photos<input id="files" type="file" accept="image/jpeg,image/png,image/webp" multiple required></label><button id="submit">Upload to GitHub</button></form><pre id="status" role="status"></pre><p>Alternative: <a href="https://github.com/moonlesssyr/photography/upload/main/photos">upload on GitHub</a>.</p><script>const $=s=>document.getElementById(s);$('form').onsubmit=async e=>{e.preventDefault();$('submit').disabled=true;let token=$('token').value;let log=[];try{for(const f of $('files').files){let bitmap=await createImageBitmap(f);let scale=Math.min(1,2400/Math.max(bitmap.width,bitmap.height));let canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close();let data=canvas.toDataURL('image/jpeg',.88).split(',')[1];let name=f.name.replace(/\.[^.]+$/,'').replace(/[^a-zA-Z0-9_-]/g,'-')||'photo';let path='photos/'+$('category').value+'/'+name+'-'+crypto.randomUUID().slice(0,8)+'.jpg';let r=await fetch('https://api.github.com/repos/moonlesssyr/photography/contents/'+path,{method:'PUT',headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json','Content-Type':'application/json'},body:JSON.stringify({message:'Add photograph',content:data,branch:'main'})});if(!r.ok)throw Error(f.name+': GitHub returned '+r.status);log.push('Uploaded '+f.name);$('status').textContent=log.join('\n')}log.push('Uploads complete. Gallery updates after GitHub Actions deploys.')}catch(err){log.push(err.message)}finally{$('status').textContent=log.join('\n');$('token').value='';$('submit').disabled=false}};</script></html>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Photography admin</title>
+<style>
+body{max-width:760px;margin:40px auto;padding:20px;font:16px/1.5 system-ui;background:#f4f1ea;color:#222}
+a{color:inherit}h1{font:400 48px Georgia,serif}h2{font:400 28px Georgia,serif;margin-top:55px}
+label{display:block;margin:20px 0}input,button{font:inherit;padding:11px 12px;border:1px solid #bbb;background:#fff}
+input[type=password],input[type=text]{width:100%}button{cursor:pointer}.check{display:flex;gap:10px;align-items:center}
+.check input{width:auto}.muted{color:#777;font-size:14px}pre{white-space:pre-wrap}
+#featuredGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;margin:18px 0}
+.card{position:relative;background:#ddd;aspect-ratio:1;overflow:hidden}.card img{width:100%;height:100%;object-fit:cover}
+.card input{position:absolute;top:8px;left:8px;width:22px;height:22px}
+</style>
+</head>
+<body>
+<a href="../">← Back to portfolio</a>
+<h1>Photography admin</h1>
+<p class="muted">Your GitHub token is used only for this session and is not saved.</p>
+
+<label>GitHub token
+<input id="token" type="password" autocomplete="off" placeholder="Fine-grained token with Contents read/write">
+</label>
+
+<h2>Upload photographs</h2>
+<form id="uploadForm">
+<label>Place
+<input id="place" type="text" required placeholder="e.g. Hong Kong, Amsterdam, Shanxi">
+</label>
+<label>Photos
+<input id="files" type="file" accept="image/jpeg,image/png,image/webp" multiple required>
+</label>
+<label class="check"><input id="featureNew" type="checkbox"> Add these photographs to homepage selection</label>
+<button id="submit">Upload to GitHub</button>
+</form>
+<pre id="status"></pre>
+
+<h2>Homepage selection</h2>
+<p class="muted">Choose the photographs you want visitors to see first. Changes appear after GitHub Pages redeploys.</p>
+<div id="featuredGrid"></div>
+<button id="saveFeatured">Save homepage selection</button>
+<pre id="featuredStatus"></pre>
+
+<script>
+const $=id=>document.getElementById(id);
+const owner='moonlesssyr',repo='photography',branch='main';
+const api='https://api.github.com/repos/'+owner+'/'+repo+'/contents/';
+const headers=()=>({Authorization:'Bearer '+$('token').value,Accept:'application/vnd.github+json','Content-Type':'application/json'});
+const enc=s=>btoa(unescape(encodeURIComponent(s)));
+const safePlace=s=>s.trim().replace(/[\\/]+/g,'-').replace(/[^\p{L}\p{N} ._()-]/gu,'').replace(/\s+/g,' ').slice(0,80)||'Unsorted';
+async function put(path,content,message,sha){
+  const body={message,content,branch};if(sha)body.sha=sha;
+  const r=await fetch(api+path.split('/').map(encodeURIComponent).join('/'),{method:'PUT',headers:headers(),body:JSON.stringify(body)});
+  if(!r.ok)throw Error('GitHub returned '+r.status);return r.json();
+}
+async function getFile(path){
+  const r=await fetch(api+path,{headers:headers()});if(r.status===404)return null;
+  if(!r.ok)throw Error('GitHub returned '+r.status);return r.json();
+}
+$('uploadForm').onsubmit=async e=>{
+  e.preventDefault();if(!$('token').value){$('status').textContent='Enter your GitHub token first.';return}
+  $('submit').disabled=true;const log=[],added=[];const place=safePlace($('place').value);
+  try{
+    for(const f of $('files').files){
+      const bitmap=await createImageBitmap(f);
+      const scale=Math.min(1,2400/Math.max(bitmap.width,bitmap.height));
+      const canvas=document.createElement('canvas');
+      canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+      canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close();
+      const data=canvas.toDataURL('image/jpeg',.9).split(',')[1];
+      const base=f.name.replace(/\.[^.]+$/,'').replace(/[^a-zA-Z0-9_-]/g,'-')||'photo';
+      const path='photos/'+place+'/'+base+'-'+crypto.randomUUID().slice(0,8)+'.jpg';
+      await put(path,data,'Add photograph from '+place);
+      added.push(path);log.push('Uploaded '+f.name);$('status').textContent=log.join('\n');
+    }
+    if($('featureNew').checked&&added.length){
+      const old=await getFile('featured.json');let list=[];
+      if(old)list=JSON.parse(decodeURIComponent(escape(atob(old.content.replace(/\n/g,'')))));
+      list=[...new Set([...list,...added])];
+      await put('featured.json',enc(JSON.stringify(list,null,2)),'Update homepage selection',old?.sha);
+    }
+    log.push('Upload complete. The site will update after deployment.');
+  }catch(err){log.push(err.message)}
+  finally{$('status').textContent=log.join('\n');$('submit').disabled=false}
+};
+Promise.all([fetch('../gallery.json').then(r=>r.json()),fetch('../featured.json').then(r=>r.ok?r.json():[])])
+.then(([photos,featured])=>{
+  const selected=new Set(featured);
+  photos.forEach(p=>{
+    const label=document.createElement('label');label.className='card';
+    const img=document.createElement('img');img.src='../'+p.path.split('/').map(encodeURIComponent).join('/');img.alt=p.category;
+    const c=document.createElement('input');c.type='checkbox';c.value=p.path;c.checked=selected.has(p.path);
+    label.append(img,c);$('featuredGrid').append(label);
+  });
+});
+$('saveFeatured').onclick=async()=>{
+  if(!$('token').value){$('featuredStatus').textContent='Enter your GitHub token first.';return}
+  try{
+    const list=[...document.querySelectorAll('#featuredGrid input:checked')].map(x=>x.value);
+    const old=await getFile('featured.json');
+    await put('featured.json',enc(JSON.stringify(list,null,2)),'Update homepage selection',old?.sha);
+    $('featuredStatus').textContent='Homepage selection saved.';
+  }catch(err){$('featuredStatus').textContent=err.message}
+};
+</script>
+</body>
+</html>
