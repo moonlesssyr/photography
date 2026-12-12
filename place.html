@@ -53,11 +53,19 @@ window.addEventListener("DOMContentLoaded",async()=>{
   const viewer=PhotoSite.createViewer();
   let items=[],translations={};
   try{
-    const [photos,t]=await Promise.all([
+    const [photos,t,orders]=await Promise.all([
       fetch("gallery.json?v="+Date.now()).then(r=>r.json()),
-      fetch("place-translations.json?v="+Date.now()).then(r=>r.ok?r.json():{}).catch(()=>({}))
+      fetch("place-translations.json?v="+Date.now()).then(r=>r.ok?r.json():{}).catch(()=>({})),
+      fetch("place-photo-order.json?v="+Date.now()).then(r=>r.ok?r.json():{}).catch(()=>({}))
     ]);
-    translations=t;items=photos.filter(p=>p.category===name);
+    translations=t;
+    const raw=photos.filter(p=>p.category===name);
+    const byPath=new Map(raw.map(p=>[p.path,p]));
+    const saved=Array.isArray(orders[name])?orders[name]:[];
+    items=[
+      ...saved.map(path=>byPath.get(path)).filter(Boolean),
+      ...raw.filter(p=>!saved.includes(p.path))
+    ];
     if(!items.length){location.href="places.html?v=places-20261212-3";return}
     viewer.setItems(items);
     function localName(){return document.documentElement.lang.startsWith("zh")?(translations[name]||name):name}
