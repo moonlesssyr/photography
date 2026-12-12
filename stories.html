@@ -1,9 +1,70 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Stories — Moonless Photography</title><meta name="description" content="Photo stories and visual projects by Moonless."><meta name="theme-color" content="#f8f7f3">
-<link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="site.css"><script src="site.js" defer></script></head><body>
-<header class="site-header"><a class="brand" href="./">Moonless</a><div class="nav-wrap"><nav class="site-nav">
-<a href="./" data-i18n="nav.work">Work</a><a href="places.html" data-i18n="nav.places">Places</a><a href="stories.html" aria-current="page" data-i18n="nav.stories">Stories</a><a href="about.html" data-i18n="nav.about">About</a><a href="collaborate.html" class="nav-secondary" data-i18n="nav.collaborate">Collaborate</a></nav>
-<div class="language-switch"><button data-lang="en" aria-pressed="true">EN</button><span>/</span><button data-lang="zh" aria-pressed="false">中</button></div></div></header>
-<main><section class="archive-head"><h1 data-i18n="stories.title">Stories.</h1><p data-i18n="stories.intro">Photo essays, visual studies, and longer projects.</p></section><div class="story-grid" id="stories"></div><p class="empty" id="status"></p></main>
-<footer class="site-footer"><span data-i18n="footer.rights">© Moonless. All photographs reserved.</span><a href="collaborate.html" class="nav-secondary" data-i18n="nav.collaborate">Collaborate</a></footer>
-<script>window.addEventListener("DOMContentLoaded",async()=>{PhotoSite.initLanguage();const root=document.getElementById("stories"),status=document.getElementById("status");try{const [stories,pride,photos]=await Promise.all([fetch("stories.json?v="+Date.now()).then(r=>r.json()),fetch("pride.json?v="+Date.now()).then(r=>r.ok?r.json():[]).catch(()=>[]),fetch("gallery.json?v="+Date.now()).then(r=>r.json())]);if(pride.length){const cover=photos.find(p=>p.path===pride[0]);const a=document.createElement("a");a.className="story-card";a.href="pride.html";if(cover){const d=document.createElement("div");d.className="story-cover";const im=document.createElement("img");im.src=PhotoSite.src(cover);im.alt="Pride";im.loading="lazy";d.append(im);a.append(d)}const meta=document.createElement("div");meta.className="story-meta";meta.textContent="Collection";const h=document.createElement("h2");h.textContent="Pride";const p=document.createElement("p");p.className="story-desc";p.dataset.i18n="pride.intro";p.textContent="Photographs from Pride and LGBTQ+ community events.";a.append(meta,h,p);root.append(a);PhotoSite.applyLanguage(document.documentElement.lang.startsWith("zh")?"zh":"en")}stories.forEach(s=>{const a=document.createElement("a");a.className="story-card";a.href="stories/"+encodeURIComponent(s.slug)+".html";if(s.cover){const d=document.createElement("div");d.className="story-cover";const im=document.createElement("img");im.src=PhotoSite.src({path:s.cover});im.alt=s.title;im.loading="lazy";d.append(im);a.append(d)}const meta=document.createElement("div");meta.className="story-meta";meta.textContent=[s.year,s.place].filter(Boolean).join(" · ");const h=document.createElement("h2");h.textContent=s.title;const p=document.createElement("p");p.className="story-desc";p.textContent=s.description||"";a.append(meta,h,p);root.append(a)});status.textContent=(stories.length||pride.length)?"":"No stories published yet."}catch(e){status.textContent="Stories could not load."}});</script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stories — Moonless Photography</title>
+<meta name="description" content="Photo stories and visual projects by Moonless.">
+<meta name="theme-color" content="#f5f3ee">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="site.css"><script src="site.js" defer></script>
+</head>
+<body>
+<header class="site-header">
+<a class="brand" href="./">Moonless</a>
+<div class="nav-wrap">
+<nav class="site-nav" aria-label="Primary">
+<a href="./" data-i18n="nav.work">Work</a>
+<a href="places.html" data-i18n="nav.places">Places</a>
+<a href="stories.html" aria-current="page" data-stories-link hidden data-i18n="nav.stories">Stories</a>
+<a href="about.html" data-i18n="nav.about">About</a>
+<a href="collaborate.html" class="nav-secondary" data-i18n="nav.collaborate">Collaborate</a>
+</nav>
+<div class="language-switch"><button type="button" data-lang="en" aria-pressed="true">EN</button><span>/</span><button type="button" data-lang="zh" aria-pressed="false">中</button></div>
+</div>
+</header>
+<main>
+<section class="page-hero">
+<div class="eyebrow" data-i18n="stories.kicker">Stories</div>
+<h1 data-i18n="stories.title">Stories.</h1>
+<p data-i18n="stories.intro">Photo essays, visual studies, and longer projects.</p>
+</section>
+<section class="story-grid" id="stories"></section>
+<p class="empty" id="status"></p>
+</main>
+<footer class="site-footer">
+<span data-i18n="footer.rights">© Moonless. All photographs reserved.</span>
+<a href="collaborate.html" class="footer-link" data-i18n="nav.collaborate">Collaborate</a>
+</footer>
+<script>
+window.addEventListener("DOMContentLoaded",async()=>{
+  PhotoSite.initLanguage();
+  const root=document.getElementById("stories"),status=document.getElementById("status");
+  try{
+    const [stories,pride,photos]=await Promise.all([
+      fetch("stories.json?v="+Date.now()).then(r=>r.json()),
+      fetch("pride.json?v="+Date.now()).then(r=>r.ok?r.json():[]).catch(()=>[]),
+      fetch("gallery.json?v="+Date.now()).then(r=>r.json())
+    ]);
+    if(pride.length){
+      const cover=photos.find(p=>p.path===pride[0]);
+      const a=document.createElement("a");a.className="story-card";a.href="pride.html";
+      if(cover){const frame=document.createElement("div");frame.className="story-cover";const im=document.createElement("img");im.src=PhotoSite.src(cover);im.alt="Pride";im.loading="lazy";frame.append(im);a.append(frame)}
+      const meta=document.createElement("div");meta.className="story-meta";meta.textContent="Collection";
+      const h=document.createElement("h2");h.textContent="Pride";
+      const p=document.createElement("p");p.className="story-desc";p.dataset.i18n="pride.intro";p.textContent="Photographs from Pride and LGBTQ+ community events.";
+      a.append(meta,h,p);root.append(a);
+    }
+    stories.forEach(s=>{
+      const a=document.createElement("a");a.className="story-card";a.href="stories/"+encodeURIComponent(s.slug)+".html";
+      if(s.cover){const frame=document.createElement("div");frame.className="story-cover";const im=document.createElement("img");im.src=PhotoSite.src({path:s.cover});im.alt=s.title;im.loading="lazy";frame.append(im);a.append(frame)}
+      const meta=document.createElement("div");meta.className="story-meta";meta.textContent=[s.year,s.place].filter(Boolean).join(" · ");
+      const h=document.createElement("h2");h.textContent=s.title;
+      const p=document.createElement("p");p.className="story-desc";p.textContent=s.description||"";
+      a.append(meta,h,p);root.append(a);
+    });
+    PhotoSite.applyLanguage(document.documentElement.lang.startsWith("zh")?"zh":"en");
+    status.textContent=(stories.length||pride.length)?"":"No stories published yet.";
+  }catch(e){status.textContent="Stories could not load."}
+});
+</script>
+</body></html>
