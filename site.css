@@ -512,3 +512,39 @@ button{font:inherit}
   .place-photo-item:nth-child(9n+1).is-wide{grid-column:span 6}
   .place-photo-item:nth-child(8n+4).is-portrait{grid-column:span 2}
 }
+
+/* Dense masonry place galleries: no large grid gaps, preserve DOM order. */
+.place-photo-grid{
+  display:block;
+  max-width:1240px;
+  margin:auto;
+  padding:0 24px 120px;
+  columns:4;
+  column-gap:10px;
+}
+.place-photo-item{
+  display:inline-block;
+  width:100%;
+  margin:0 0 10px;
+  break-inside:avoid;
+  background:transparent;
+  cursor:zoom-in;
+}
+.place-photo-item img{
+  width:100%;
+  height:auto;
+  max-height:none;
+  object-fit:contain;
+  background:var(--soft);
+}
+@media(max-width:1100px){
+  .place-photo-grid{columns:3}
+}
+@media(max-width:760px){
+  .place-photo-grid{
+    columns:2;
+    column-gap:6px;
+    padding:0 10px 72px;
+  }
+  .place-photo-item{margin-bottom:6px}
+}
