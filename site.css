@@ -288,3 +288,6 @@ button{font:inherit}
   .site-footer{flex-direction:column}
 }
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+
+.pride-row .detail-copy{display:flex;align-items:center;gap:12px}
+.pride-mark{width:34px;height:2px;display:inline-block;flex:0 0 auto;background:linear-gradient(90deg,#e40303 0 16.6%,#ff8c00 16.6% 33.2%,#ffed00 33.2% 49.8%,#008026 49.8% 66.4%,#24408e 66.4% 83%,#732982 83% 100%)}
