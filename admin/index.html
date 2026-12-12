@@ -147,6 +147,25 @@ pre{white-space:pre-wrap;font-size:12px}
 <pre id="placeNoteStatus"></pre>
 </div></details>
 
+<details class="subsection"><summary>Photo notes</summary><div class="subsection-body">
+<h2>Photo notes</h2>
+<p class="muted">Optional. Add text only to photographs that need a caption or a longer story.</p>
+<label>Place
+<select id="photoNotePlace"><option value="">Choose a place</option></select>
+</label>
+<div class="grid" id="photoNoteGrid"></div>
+<div id="photoNoteEditor" hidden>
+<label>English
+<textarea id="photoNoteEn" rows="5" placeholder="Optional note for this photograph"></textarea>
+</label>
+<label>中文
+<textarea id="photoNoteZh" rows="5" placeholder="可选：写一段关于这张照片的话"></textarea>
+</label>
+<button id="savePhotoNote" type="button">Save photo note</button>
+<pre id="photoNoteStatus"></pre>
+</div>
+</div></details>
+
 <details class="subsection"><summary>Album photo order</summary><div class="subsection-body">
 <h2>Album photo order</h2>
 <p class="muted">Choose a place, then drag photographs into the order you want. On touch devices, use the arrow buttons.</p>
@@ -204,7 +223,7 @@ const $=id=>document.getElementById(id);
 const owner="moonlesssyr",repo="photography",branch="main";
 const api="https://api.github.com/repos/"+owner+"/"+repo+"/contents/";
 const tokenKey="yanruPhotographyGitHubToken";
-let gallery=[],featured=[],iphone=[],pride=[],stories=[],contact={},placeTranslations={},placeCovers={},placeOrder=[],albumOrders={},placeNotes={},uploadItems=[];
+let gallery=[],featured=[],iphone=[],pride=[],stories=[],contact={},placeTranslations={},placeCovers={},placeOrder=[],albumOrders={},placeNotes={},photoNotes={},selectedPhotoNotePath="",uploadItems=[];
 
 const headers=()=>({Authorization:"Bearer "+$("token").value,Accept:"application/vnd.github+json","Content-Type":"application/json"});
 const enc=s=>btoa(unescape(encodeURIComponent(s)));
@@ -245,7 +264,7 @@ async function saveList(name,list,message){
 }
 async function loadData(){
   const stamp=Date.now();
-  [gallery,featured,iphone,pride,stories,contact,placeTranslations,placeCovers,placeOrder,albumOrders,placeNotes]=await Promise.all([
+  [gallery,featured,iphone,pride,stories,contact,placeTranslations,placeCovers,placeOrder,albumOrders,placeNotes,photoNotes]=await Promise.all([
     fetch("../gallery.json?v="+stamp).then(r=>r.json()),
     fetch("../featured.json?v="+stamp).then(r=>r.ok?r.json():[]).catch(()=>[]),
     fetch("../iphone.json?v="+stamp).then(r=>r.ok?r.json():[]).catch(()=>[]),
@@ -256,9 +275,10 @@ async function loadData(){
     fetch("../place-covers.json?v="+stamp).then(r=>r.ok?r.json():{}).catch(()=>({})),
     fetch("../place-order.json?v="+stamp).then(r=>r.ok?r.json():[]).catch(()=>[]),
     fetch("../place-photo-order.json?v="+stamp).then(r=>r.ok?r.json():{}).catch(()=>({})),
-    fetch("../place-notes.json?v="+stamp).then(r=>r.ok?r.json():{}).catch(()=>({}))
+    fetch("../place-notes.json?v="+stamp).then(r=>r.ok?r.json():{}).catch(()=>({})),
+    fetch("../photo-notes.json?v="+stamp).then(r=>r.ok?r.json():{}).catch(()=>({}))
   ]);
-  renderPlaces();renderExisting();renderFeatured();renderManage();renderStoryGrid();renderStoryList();renderContact();renderCoverGrid();renderPlaceOrder();renderAlbumOrder();renderPlaceNote();
+  renderPlaces();renderExisting();renderFeatured();renderManage();renderStoryGrid();renderStoryList();renderContact();renderCoverGrid();renderPlaceOrder();renderAlbumOrder();renderPlaceNote();renderPhotoNoteGrid();
   fetch("../site-stats.json?v="+stamp).then(r=>r.json()).then(s=>{
     $("siteStats").textContent=s.photographs+" photographs · "+s.places+" places";
   }).catch(()=>{$("siteStats").textContent="Site statistics will appear after the next publish."});
@@ -293,12 +313,14 @@ function renderPlaces(){
   $("coverPlace").innerHTML='<option value="">Choose a place</option>';
   $("albumOrderPlace").innerHTML='<option value="">Choose a place</option>';
   $("notePlace").innerHTML='<option value="">Choose a place</option>';
+  $("photoNotePlace").innerHTML='<option value="">Choose a place</option>';
   places.forEach(place=>{
     const o=document.createElement("option");o.value=place;$("placeList").append(o);
     const m=document.createElement("option");m.value=place;m.textContent=place;$("managePlace").append(m);
     const c=document.createElement("option");c.value=place;c.textContent=place;$("coverPlace").append(c);
     const ao=document.createElement("option");ao.value=place;ao.textContent=place;$("albumOrderPlace").append(ao);
     const np=document.createElement("option");np.value=place;np.textContent=place;$("notePlace").append(np);
+    const pn=document.createElement("option");pn.value=place;pn.textContent=place;$("photoNotePlace").append(pn);
   });
 }
 function card(p,checked=false,label="",manage=false){
@@ -333,6 +355,31 @@ function renderPlaceOrder(){
     up.onclick=()=>{[placeOrder[i-1],placeOrder[i]]=[placeOrder[i],placeOrder[i-1]];renderPlaceOrder()};
     down.onclick=()=>{[placeOrder[i+1],placeOrder[i]]=[placeOrder[i],placeOrder[i+1]];renderPlaceOrder()};
     actions.append(up,down);row.append(num,name,actions);root.append(row);
+  });
+}
+function renderPhotoNoteEditor(){
+  const editor=$("photoNoteEditor");
+  if(!selectedPhotoNotePath){editor.hidden=true;return}
+  editor.hidden=false;
+  const note=photoNotes[selectedPhotoNotePath]||{};
+  $("photoNoteEn").value=note.en||"";
+  $("photoNoteZh").value=note.zh||"";
+}
+function renderPhotoNoteGrid(){
+  const place=$("photoNotePlace")?.value||"",root=$("photoNoteGrid");
+  if(!root)return;
+  root.replaceChildren();selectedPhotoNotePath="";renderPhotoNoteEditor();
+  if(!place)return;
+  gallery.filter(p=>p.category===place).forEach(p=>{
+    const el=document.createElement("label");el.className="card";
+    const img=document.createElement("img");img.src=imageUrl(p.path);img.alt=place;img.loading="lazy";
+    const radio=document.createElement("input");radio.type="radio";radio.name="photoNotePhoto";radio.value=p.path;
+    radio.onchange=()=>{selectedPhotoNotePath=p.path;renderPhotoNoteEditor()};
+    el.append(img,radio);
+    if(photoNotes[p.path]?.en||photoNotes[p.path]?.zh){
+      const tag=document.createElement("span");tag.className="tag";tag.textContent="Has note";el.append(tag);
+    }
+    root.append(el);
   });
 }
 function renderPlaceNote(){
@@ -428,6 +475,7 @@ $("managePlace").onchange=renderManage;
 $("coverPlace").onchange=renderCoverGrid;
 $("albumOrderPlace").onchange=renderAlbumOrder;
 $("notePlace").onchange=renderPlaceNote;
+$("photoNotePlace").onchange=renderPhotoNoteGrid;
 $("featuredFilter").onchange=renderFeatured;
 
 document.querySelectorAll("[data-open-section]").forEach(button=>{
@@ -534,6 +582,23 @@ $("saveCover").onclick=async()=>{
     await triggerDeploy();
     $("coverStatus").textContent="Place cover saved.";
   }catch(err){$("coverStatus").textContent=err.message}
+};
+
+$("savePhotoNote").onclick=async()=>{
+  if(!$("token").value){$("photoNoteStatus").textContent="Enter your GitHub token first.";return}
+  if(!selectedPhotoNotePath){$("photoNoteStatus").textContent="Choose a photograph first.";return}
+  const en=$("photoNoteEn").value.trim();
+  const zh=$("photoNoteZh").value.trim();
+  if(en||zh)photoNotes[selectedPhotoNotePath]={en,zh};
+  else delete photoNotes[selectedPhotoNotePath];
+  try{
+    await saveList("photo-notes.json",photoNotes,"Update photo note");
+    await triggerDeploy();
+    $("photoNoteStatus").textContent=(en||zh)
+      ?"Photo note saved and publishing."
+      :"Photo note removed and publishing.";
+    renderPhotoNoteGrid();
+  }catch(err){$("photoNoteStatus").textContent=err.message}
 };
 
 $("savePlaceNote").onclick=async()=>{
@@ -666,6 +731,8 @@ $("deleteSelected").onclick=async()=>{
     await saveList("place-covers.json",placeCovers,"Clean place covers");
     Object.keys(albumOrders).forEach(place=>{albumOrders[place]=albumOrders[place].filter(path=>!gone.has(path))});
     await saveList("place-photo-order.json",albumOrders,"Clean album photo order");
+    selected.forEach(path=>delete photoNotes[path]);
+    await saveList("photo-notes.json",photoNotes,"Clean photo notes");
     await triggerDeploy();log.push("Publishing changes.");
   }catch(err){log.push("Cleanup failed: "+err.message)}
   $("manageStatus").textContent=log.join("\n");$("deleteSelected").disabled=false;
