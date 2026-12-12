@@ -18,11 +18,11 @@ pre{white-space:pre-wrap;font-size:12px}
 .card .tag{position:absolute;left:6px;right:6px;bottom:6px;background:#111c;color:#fff;padding:5px 7px;font-size:10px;text-align:center}
 .upload-item{position:relative;background:#ddd;aspect-ratio:1;overflow:hidden;border:2px solid transparent}
 .upload-item img{width:100%;height:100%;object-fit:cover}.upload-item.uploaded{border-color:var(--ok)}.upload-item.failed{border-color:var(--bad)}.upload-item.uploading{border-color:var(--warn)}.upload-item.possible-duplicate{border-color:#65758b}.existing-box{margin:14px 0 20px}.existing-box>strong{display:block;margin-bottom:3px}.existing-grid{margin-bottom:0}.existing-grid .card{aspect-ratio:4/3}.existing-grid .card .tag{background:#24303dcc}
-.toolbar{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:end}.danger{border-color:#b14a4a;color:#8f3030}.order-list{margin:16px 0;border-top:1px solid var(--line)}.order-item{display:grid;grid-template-columns:36px 1fr auto;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}.order-item .order-num{color:var(--muted);font-size:12px}.order-actions{display:flex;gap:6px}.order-actions button{padding:6px 9px}
+.toolbar{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:end}.danger{border-color:#b14a4a;color:#8f3030}.order-list{margin:16px 0;border-top:1px solid var(--line)}.order-item{display:grid;grid-template-columns:64px 1fr auto;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}.order-item .order-num{width:58px;padding:6px 7px;text-align:center;color:var(--ink);font-size:12px}.order-actions{display:flex;gap:6px}.order-actions button{padding:6px 9px}
 .admin-nav{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin:28px 0}.admin-nav button{background:#faf8f3;text-align:left;border-color:var(--line);font-size:12px}.admin-nav button:hover{background:#fff}
 .admin-section{border:1px solid var(--line);background:#faf8f3;margin:12px 0}.admin-section>summary{list-style:none;cursor:pointer;padding:18px 20px;font:400 23px Georgia,serif;display:flex;justify-content:space-between;align-items:center}.admin-section>summary::-webkit-details-marker{display:none}.admin-section>summary:after{content:"+";font:18px system-ui;color:var(--muted)}.admin-section[open]>summary:after{content:"−"}.admin-body{padding:0 20px 22px;border-top:1px solid var(--line)}
 .subsection{border-top:1px solid var(--line);padding:0}.subsection>summary{cursor:pointer;padding:15px 0;font-weight:650}.subsection-body{padding:0 0 20px}
-.album-order-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(135px,1fr));gap:10px;margin:16px 0}.album-order-card{position:relative;background:#fff;border:1px solid var(--line);padding:7px;cursor:grab}.album-order-card.selected{outline:3px solid #222}.album-order-select{position:absolute;top:10px;left:10px;width:22px;height:22px;z-index:2}.album-bulk-toolbar{margin:12px 0 0}.album-bulk-toolbar button{padding:8px 10px}.album-order-card.dragging{opacity:.35}.album-order-card img{width:100%;aspect-ratio:1;object-fit:cover}.album-order-meta{display:grid;grid-template-columns:28px 1fr;gap:6px;align-items:center;margin-top:6px}.album-order-meta span{font-size:11px;color:var(--muted)}.album-order-actions{display:flex;gap:4px;justify-content:flex-end}.album-order-actions button{padding:3px 7px;font-size:12px}
+.album-order-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(135px,1fr));gap:10px;margin:16px 0}.album-order-card{position:relative;background:#fff;border:1px solid var(--line);padding:7px;cursor:grab}.album-order-card.selected{outline:3px solid #222}.album-order-select{position:absolute;top:10px;left:10px;width:22px;height:22px;z-index:2}.album-bulk-toolbar{margin:12px 0 0}.album-bulk-toolbar button{padding:8px 10px}.album-order-card.dragging{opacity:.35}.album-order-card img{width:100%;aspect-ratio:1;object-fit:cover}.album-order-meta{display:grid;grid-template-columns:56px 1fr;gap:6px;align-items:center;margin-top:6px}.album-position-input{width:52px!important;padding:4px 5px!important;text-align:center;font-size:11px!important}.album-order-meta span{font-size:11px;color:var(--muted)}.album-order-actions{display:flex;gap:4px;justify-content:flex-end}.album-order-actions button{padding:3px 7px;font-size:12px}
 @media(max-width:760px){.admin-nav{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:620px){body{margin:10px auto}.toolbar{grid-template-columns:1fr}.admin-section>summary{padding:15px}.admin-body{padding:0 15px 18px}.album-order-grid{grid-template-columns:repeat(2,1fr)}}
 </style>
@@ -179,6 +179,11 @@ pre{white-space:pre-wrap;font-size:12px}
 <button id="moveAlbumUp" type="button">Move selected up</button>
 <button id="moveAlbumDown" type="button">Move selected down</button>
 <button id="moveAlbumBottom" type="button">Move selected to bottom</button>
+<label style="display:flex;align-items:center;gap:6px;margin:0">
+<span class="muted">Start at</span>
+<input id="albumBatchPosition" type="number" min="1" style="width:76px" placeholder="#">
+</label>
+<button id="moveAlbumToPosition" type="button">Move selected to position</button>
 </div>
 <p class="muted" id="albumSelectionCount">0 selected</p>
 <div class="album-order-grid" id="albumOrderGrid"></div>
@@ -356,7 +361,12 @@ function renderPlaceOrder(){
   root.replaceChildren();
   placeOrder.forEach((place,i)=>{
     const row=document.createElement("div");row.className="order-item";
-    const num=document.createElement("span");num.className="order-num";num.textContent=String(i+1).padStart(2,"0");
+    const num=document.createElement("input");num.className="order-num";num.type="number";num.min="1";num.max=String(placeOrder.length);num.value=String(i+1);
+    num.title="Enter a position";
+    num.onchange=()=>{
+      const to=Math.max(0,Math.min(placeOrder.length-1,Number(num.value)-1));
+      const [moved]=placeOrder.splice(i,1);placeOrder.splice(to,0,moved);renderPlaceOrder();
+    };
     const name=document.createElement("strong");name.textContent=place;
     const actions=document.createElement("div");actions.className="order-actions";
     const up=document.createElement("button");up.type="button";up.textContent="↑";up.disabled=i===0;
@@ -404,11 +414,22 @@ function orderedPathsForPlace(place){
   return [...saved.filter(x=>paths.includes(x)),...paths.filter(x=>!saved.includes(x))];
 }
 function moveAlbumItem(place,from,to){
-  if(to<0)return;
   const order=orderedPathsForPlace(place);
-  if(to>=order.length)return;
-  [order[from],order[to]]=[order[to],order[from]];
+  if(from<0||from>=order.length)return;
+  to=Math.max(0,Math.min(order.length-1,to));
+  const [moved]=order.splice(from,1);
+  order.splice(to,0,moved);
   albumOrders[place]=order;
+  renderAlbumOrder();
+}
+function moveSelectedAlbumToPosition(place,start){
+  const order=orderedPathsForPlace(place);
+  const picked=order.filter(x=>selectedAlbumPaths.has(x));
+  if(!picked.length)return;
+  const rest=order.filter(x=>!selectedAlbumPaths.has(x));
+  const at=Math.max(0,Math.min(rest.length,Number(start)-1));
+  rest.splice(at,0,...picked);
+  albumOrders[place]=rest;
   renderAlbumOrder();
 }
 function updateAlbumSelectionCount(){
@@ -468,7 +489,10 @@ function renderAlbumOrder(){
     };
     const img=document.createElement("img");img.src=imageUrl(path);img.alt=place;img.loading="lazy";
     const meta=document.createElement("div");meta.className="album-order-meta";
-    const num=document.createElement("span");num.textContent=String(i+1).padStart(2,"0");
+    const num=document.createElement("input");num.type="number";num.min="1";num.max=String(order.length);num.value=String(i+1);num.className="album-position-input";
+    num.title="Move this photo to position";
+    num.onclick=e=>e.stopPropagation();
+    num.onchange=()=>moveAlbumItem(place,i,Number(num.value)-1);
     const actions=document.createElement("div");actions.className="album-order-actions";
     const up=document.createElement("button");up.type="button";up.textContent="↑";up.disabled=i===0;up.onclick=()=>moveAlbumItem(place,i,i-1);
     const down=document.createElement("button");down.type="button";down.textContent="↓";down.disabled=i===order.length-1;down.onclick=()=>moveAlbumItem(place,i,i+1);
@@ -539,6 +563,11 @@ $("moveAlbumTop").onclick=()=>moveSelectedAlbum($("albumOrderPlace").value,"top"
 $("moveAlbumUp").onclick=()=>moveSelectedAlbum($("albumOrderPlace").value,"up");
 $("moveAlbumDown").onclick=()=>moveSelectedAlbum($("albumOrderPlace").value,"down");
 $("moveAlbumBottom").onclick=()=>moveSelectedAlbum($("albumOrderPlace").value,"bottom");
+$("moveAlbumToPosition").onclick=()=>{
+  const place=$("albumOrderPlace").value;
+  const pos=$("albumBatchPosition").value;
+  if(place&&pos)moveSelectedAlbumToPosition(place,pos);
+};
 $("photoNotePlace").onchange=renderPhotoNoteGrid;
 $("featuredFilter").onchange=renderFeatured;
 
