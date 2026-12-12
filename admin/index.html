@@ -105,6 +105,13 @@ pre{white-space:pre-wrap;font-size:12px}
 <div class="notice"><strong id="featuredCount">0 selected</strong></div>
 </div>
 <div class="notice" style="margin:16px 0">
+<strong>Homepage hero</strong>
+<p class="muted" style="margin:4px 0 10px">Choose exactly 3 photographs for the large images at the top of the homepage.</p>
+<div class="grid" id="heroSelectionGrid"></div>
+<button id="saveHeroSelection" type="button">Save homepage hero</button>
+<pre id="heroSelectionStatus"></pre>
+</div>
+<div class="notice" style="margin:16px 0">
 <strong>Homepage preview</strong>
 <p class="muted" style="margin:4px 0 10px">These are the photographs currently shown on the homepage, in homepage order.</p>
 <div class="grid" id="homepagePreviewGrid"></div>
@@ -254,7 +261,7 @@ const $=id=>document.getElementById(id);
 const owner="moonlesssyr",repo="photography",branch="main";
 const api="https://api.github.com/repos/"+owner+"/"+repo+"/contents/";
 const tokenKey="yanruPhotographyGitHubToken";
-let gallery=[],featured=[],iphone=[],pride=[],stories=[],contact={},placeTranslations={},placeCovers={},placeOrder=[],albumOrders={},placeNotes={},photoNotes={},selectedPhotoNotePath="",selectedAlbumPaths=new Set(),uploadItems=[];
+let gallery=[],featured=[],homepageHero=[],iphone=[],pride=[],stories=[],contact={},placeTranslations={},placeCovers={},placeOrder=[],albumOrders={},placeNotes={},photoNotes={},selectedPhotoNotePath="",selectedAlbumPaths=new Set(),uploadItems=[];
 
 const headers=()=>({Authorization:"Bearer "+$("token").value,Accept:"application/vnd.github+json","Content-Type":"application/json"});
 const enc=s=>btoa(unescape(encodeURIComponent(s)));
@@ -295,9 +302,10 @@ async function saveList(name,list,message){
 }
 async function loadData(){
   const stamp=Date.now();
-  [gallery,featured,iphone,pride,stories,contact,placeTranslations,placeCovers,placeOrder,albumOrders,placeNotes,photoNotes]=await Promise.all([
+  [gallery,featured,homepageHero,iphone,pride,stories,contact,placeTranslations,placeCovers,placeOrder,albumOrders,placeNotes,photoNotes]=await Promise.all([
     fetch("../gallery.json?v="+stamp).then(r=>r.json()),
     fetch("../featured.json?v="+stamp).then(r=>r.ok?r.json():[]).catch(()=>[]),
+    fetch("../homepage-hero.json?v="+stamp).then(r=>r.ok?r.json():[]).catch(()=>[]),
     fetch("../iphone.json?v="+stamp).then(r=>r.ok?r.json():[]).catch(()=>[]),
     fetch("../pride.json?v="+stamp).then(r=>r.ok?r.json():[]).catch(()=>[]),
     fetch("../stories.json?v="+stamp).then(r=>r.ok?r.json():[]).catch(()=>[]),
@@ -309,7 +317,7 @@ async function loadData(){
     fetch("../place-notes.json?v="+stamp).then(r=>r.ok?r.json():{}).catch(()=>({})),
     fetch("../photo-notes.json?v="+stamp).then(r=>r.ok?r.json():{}).catch(()=>({}))
   ]);
-  renderPlaces();renderExisting();renderFeatured();renderManage();renderStoryGrid();renderStoryList();renderContact();renderCoverGrid();renderPlaceOrder();renderAlbumOrder();renderPlaceNote();renderPhotoNoteGrid();
+  renderPlaces();renderExisting();renderHeroSelection();renderFeatured();renderManage();renderStoryGrid();renderStoryList();renderContact();renderCoverGrid();renderPlaceOrder();renderAlbumOrder();renderPlaceNote();renderPhotoNoteGrid();
   fetch("../site-stats.json?v="+stamp).then(r=>r.json()).then(s=>{
     $("siteStats").textContent=s.photographs+" photographs · "+s.places+" places";
   }).catch(()=>{$("siteStats").textContent="Site statistics will appear after the next publish."});
@@ -545,6 +553,31 @@ function renderAlbumOrder(){
     root.append(card);
   });
   updateAlbumSelectionCount();
+}
+function renderHeroSelection(){
+  const root=$("heroSelectionGrid");if(!root)return;
+  root.replaceChildren();
+  const selected=new Set(homepageHero);
+  gallery.forEach(p=>{
+    const el=card(p,selected.has(p.path),p.category);
+    const input=el.querySelector("input");
+    input.onchange=()=>{
+      if(input.checked){
+        if(homepageHero.includes(p.path))return;
+        if(homepageHero.length>=3){
+          input.checked=false;
+          $("heroSelectionStatus").textContent="Choose exactly 3 photographs.";
+          return;
+        }
+        homepageHero.push(p.path);
+      }else{
+        homepageHero=homepageHero.filter(x=>x!==p.path);
+      }
+      renderHeroSelection();
+    };
+    root.append(el);
+  });
+  $("heroSelectionStatus").textContent=homepageHero.length+"/3 selected";
 }
 function renderFeatured(){
   const set=new Set(featured),filter=$("featuredFilter")?.value||"all",root=$("featuredGrid");
@@ -848,6 +881,16 @@ $("saveContact").onclick=async()=>{
     await triggerDeploy();
     $("contactStatus").textContent="Public contact saved.";
   }catch(err){$("contactStatus").textContent=err.message}
+};
+
+$("saveHeroSelection").onclick=async()=>{
+  if(!$("token").value){$("heroSelectionStatus").textContent="Enter your GitHub token first.";return}
+  if(homepageHero.length!==3){$("heroSelectionStatus").textContent="Choose exactly 3 photographs.";return}
+  try{
+    await saveList("homepage-hero.json",homepageHero,"Update homepage hero");
+    await triggerDeploy();
+    $("heroSelectionStatus").textContent="Homepage hero saved and publishing.";
+  }catch(err){$("heroSelectionStatus").textContent=err.message}
 };
 
 $("saveFeatured").onclick=async()=>{
