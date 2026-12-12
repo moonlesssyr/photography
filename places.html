@@ -60,8 +60,8 @@ window.addEventListener("DOMContentLoaded",async()=>{
     [allPhotos,iphonePaths,placeTranslations]=await Promise.all([
       fetch("gallery.json?v="+Date.now()).then(r=>r.json()),
       fetch("iphone.json?v="+Date.now()).then(r=>r.ok?r.json():[]).catch(()=>[]),
-      fetch("place-translations.json?v="+Date.now()).then(r=>r.ok?r.json():{}).catch(()=>({})
-    )]);
+      fetch("place-translations.json?v="+Date.now()).then(r=>r.ok?r.json():{}).catch(()=>({}))
+    ]);
     viewer.setItems(allPhotos);render();window.addEventListener("moonless-language-changed",render);
   }catch(e){status.textContent="Archive could not load."}
 });
