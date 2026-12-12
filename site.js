@@ -52,5 +52,30 @@ window.PhotoSite=(()=>{
     return s.toLowerCase().normalize("NFKD")
       .replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"place";
   }
-  return {src,createViewer,photoFigure,slug};
+  function embedUrl(url){
+    try{
+      const u=new URL(url);
+      if(u.hostname.includes("youtube.com")){
+        const id=u.searchParams.get("v");
+        return id?"https://www.youtube-nocookie.com/embed/"+id:null;
+      }
+      if(u.hostname==="youtu.be"){
+        return "https://www.youtube-nocookie.com/embed/"+u.pathname.replace(/^\//,"");
+      }
+      if(u.hostname.includes("vimeo.com")){
+        const id=u.pathname.split("/").filter(Boolean).pop();
+        return id?"https://player.vimeo.com/video/"+id:null;
+      }
+    }catch(e){}
+    return null;
+  }
+  async function toggleStoriesLinks(){
+    try{
+      const stories=await fetch("stories.json?v="+Date.now()).then(r=>r.ok?r.json():[]);
+      document.querySelectorAll("[data-stories-link]").forEach(a=>a.hidden=!stories.length);
+    }catch(e){
+      document.querySelectorAll("[data-stories-link]").forEach(a=>a.hidden=true);
+    }
+  }
+  return {src,createViewer,photoFigure,slug,embedUrl,toggleStoriesLinks};
 })();
