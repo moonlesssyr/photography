@@ -40,12 +40,13 @@
 window.addEventListener("DOMContentLoaded",async()=>{
   PhotoSite.toggleStoriesLinks();PhotoSite.initLanguage();
   const root=document.getElementById("placeGrid"),status=document.getElementById("status");
-  let photos=[],translations={},covers={},placeOrder=[];
+  let photos=[],translations={},covers={},placeOrder=[],phone=[],pride=[];
   const isZh=()=>document.documentElement.lang.startsWith("zh");
   function render(){
     root.replaceChildren();
     const groups=new Map();
-    photos.forEach(p=>{
+    const excluded=new Set([...phone,...pride]);
+    photos.filter(p=>!excluded.has(p.path)).forEach(p=>{
       if(!groups.has(p.category))groups.set(p.category,[]);
       groups.get(p.category).push(p);
     });
@@ -72,11 +73,13 @@ window.addEventListener("DOMContentLoaded",async()=>{
     });
   }
   try{
-    [photos,translations,covers,placeOrder]=await Promise.all([
+    [photos,translations,covers,placeOrder,phone,pride]=await Promise.all([
       fetch("gallery.json?v="+Date.now()).then(r=>r.json()),
       fetch("place-translations.json?v="+Date.now()).then(r=>r.ok?r.json():{}).catch(()=>({})),
       fetch("place-covers.json?v="+Date.now()).then(r=>r.ok?r.json():{}).catch(()=>({})),
-      fetch("place-order.json?v="+Date.now()).then(r=>r.ok?r.json():[]).catch(()=>[])
+      fetch("place-order.json?v="+Date.now()).then(r=>r.ok?r.json():[]).catch(()=>[]),
+      fetch("iphone.json?v="+Date.now()).then(r=>r.ok?r.json():[]).catch(()=>[]),
+      fetch("pride.json?v="+Date.now()).then(r=>r.ok?r.json():[]).catch(()=>[])
     ]);
     render();window.addEventListener("moonless-language-changed",render);
   }catch(e){status.textContent="Archive could not load."}
