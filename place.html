@@ -54,15 +54,18 @@ window.addEventListener("DOMContentLoaded",async()=>{
   const viewer=PhotoSite.createViewer();
   let items=[],translations={};
   try{
-    const [photos,t,orders,notes,photoNotes]=await Promise.all([
+    const [photos,t,orders,notes,photoNotes,phone,pride]=await Promise.all([
       fetch("gallery.json?v="+Date.now()).then(r=>r.json()),
       fetch("place-translations.json?v="+Date.now()).then(r=>r.ok?r.json():{}).catch(()=>({})),
       fetch("place-photo-order.json?v="+Date.now()).then(r=>r.ok?r.json():{}).catch(()=>({})),
       fetch("place-notes.json?v="+Date.now()).then(r=>r.ok?r.json():{}).catch(()=>({})),
-      fetch("photo-notes.json?v="+Date.now()).then(r=>r.ok?r.json():{}).catch(()=>({}))
+      fetch("photo-notes.json?v="+Date.now()).then(r=>r.ok?r.json():{}).catch(()=>({})),
+      fetch("iphone.json?v="+Date.now()).then(r=>r.ok?r.json():[]).catch(()=>[]),
+      fetch("pride.json?v="+Date.now()).then(r=>r.ok?r.json():[]).catch(()=>[])
     ]);
     translations=t;
-    const raw=photos.filter(p=>p.category===name);
+    const excluded=new Set([...phone,...pride]);
+    const raw=photos.filter(p=>p.category===name&&!excluded.has(p.path));
     const byPath=new Map(raw.map(p=>[p.path,p]));
     const saved=Array.isArray(orders[name])?orders[name]:[];
     items=[
