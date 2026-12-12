@@ -31,7 +31,7 @@ Path("site-stats.json").write_text(
     encoding="utf-8",
 )
 
-urls = ["", "places.html", "about.html"]
+urls = ["", "places.html", "stories.html", "collaborate.html", "about.html"]
 sitemap = [
     '<?xml version="1.0" encoding="UTF-8"?>',
     '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
@@ -40,3 +40,57 @@ for path in urls:
     sitemap.append("  <url><loc>%s</loc></url>" % escape(BASE + path))
 sitemap.append("</urlset>")
 Path("sitemap.xml").write_text("\n".join(sitemap) + "\n", encoding="utf-8")
+
+def story_page(story):
+    title = story.get("title", "Story")
+    desc = story.get("description", "")
+    year = story.get("year", "")
+    place = story.get("place", "")
+    media = story.get("media", [])
+    blocks = []
+    for item in media:
+        if item.get("type") == "image" and item.get("path"):
+            src = "../" + "/".join(
+                __import__("urllib.parse").parse.quote(part)
+                for part in item["path"].split("/")
+            )
+            blocks.append(
+                '<figure><img src="%s" alt="%s" loading="lazy"></figure>'
+                % (src, escape(title))
+            )
+        elif item.get("type") == "embed" and item.get("url"):
+            url = item["url"]
+            blocks.append(
+                '<div class="video-frame"><iframe src="%s" '
+                'title="%s" allow="accelerometer; autoplay; clipboard-write; '
+                'encrypted-media; gyroscope; picture-in-picture; web-share" '
+                'allowfullscreen></iframe></div>'
+                % (escape(url), escape(title))
+            )
+    return """<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{title} — Moonless Photography</title>
+<meta name="description" content="{desc}">
+<link rel="stylesheet" href="../site.css"><link rel="icon" href="../favicon.svg" type="image/svg+xml">
+</head><body>
+<header class="site-header"><a class="brand" href="../">Moonless / Photography</a>
+<nav class="site-nav"><a href="../">Work</a><a href="../places.html">Places</a><a href="../stories.html">Stories</a><a href="../collaborate.html">Collaborate</a><a href="../about.html">About</a></nav></header>
+<main class="page-main"><div class="story-meta">{meta}</div><h1 class="page-title">{title}</h1>
+<p class="story-desc">{desc}</p><div class="story-media">{media}</div></main>
+<footer class="site-footer"><span>© Moonless. All photographs reserved.</span></footer></body></html>""".format(
+        title=escape(title), desc=escape(desc),
+        meta=escape(" · ".join(x for x in [year, place] if x)),
+        media="".join(blocks),
+    )
+
+stories_file = Path("stories.json")
+stories = json.loads(stories_file.read_text(encoding="utf-8")) if stories_file.exists() else []
+stories_dir = Path("stories")
+stories_dir.mkdir(exist_ok=True)
+for old in stories_dir.glob("*.html"):
+    old.unlink()
+for story in stories:
+    slug = story.get("slug")
+    if slug:
+        (stories_dir / (slug + ".html")).write_text(story_page(story), encoding="utf-8")
