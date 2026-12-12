@@ -235,3 +235,10 @@ a:focus-visible,button:focus-visible{outline:2px solid currentColor;outline-offs
 .cta-card{border-top:1px solid var(--line);padding:20px 0 30px}.cta-card h2{font:400 28px Georgia,"Times New Roman",serif;margin:0 0 8px}.cta-card p{color:var(--muted);max-width:520px}
 .cta-button{display:inline-block;margin-top:14px;border:1px solid var(--ink);padding:10px 14px;font-size:12px;letter-spacing:.11em;text-transform:uppercase}
 @media(max-width:700px){.story-grid,.cta-grid{grid-template-columns:1fr}.story-grid{padding-left:20px;padding-right:20px}}
+
+.nav-wrap{display:flex;align-items:center;gap:22px}
+.nav-secondary{font-size:11px!important;color:var(--muted)}
+.language-switch{display:flex;align-items:center;gap:4px;font-size:10px;letter-spacing:.08em;text-transform:uppercase}
+.language-switch button{border:0;background:transparent;color:var(--muted);padding:3px 4px;cursor:pointer}
+.language-switch button[aria-pressed="true"]{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+@media(max-width:700px){.site-header{flex-wrap:wrap}.nav-wrap{width:100%;justify-content:space-between;gap:10px}.site-nav{flex-wrap:wrap;row-gap:8px}.nav-secondary{font-size:10px!important}}
