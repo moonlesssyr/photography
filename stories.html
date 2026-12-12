@@ -2,11 +2,11 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Stories — Moonless Photography</title>
-<meta name="description" content="Photo stories and visual projects by Moonless.">
+<title>Collections — Moonless Photography</title>
+<meta name="description" content="Photography collections and visual projects by Moonless.">
 <meta name="theme-color" content="#f5f3ee">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="site.css"><script src="site.js" defer></script>
+<link rel="stylesheet" href="site.css"><script src="site.js?v=collections-20261212-1" defer></script>
 </head>
 <body>
 <header class="site-header">
@@ -15,7 +15,7 @@
 <nav class="site-nav" aria-label="Primary">
 <a href="./" data-i18n="nav.work">Work</a>
 <a href="places.html?v=places-20261212-3" data-i18n="nav.places">Places</a>
-<a href="stories.html" aria-current="page" data-stories-link hidden data-i18n="nav.stories">Stories</a>
+<a href="stories.html" aria-current="page"   data-i18n="nav.collections">Collections</a>
 <a href="about.html" data-i18n="nav.about">About</a>
 <a href="collaborate.html" class="nav-secondary" data-i18n="nav.collaborate">Collaborate</a>
 </nav>
@@ -24,9 +24,9 @@
 </header>
 <main>
 <section class="page-hero">
-<div class="eyebrow" data-i18n="stories.kicker">Stories</div>
-<h1 data-i18n="stories.title">Stories.</h1>
-<p data-i18n="stories.intro">Photo essays, visual studies, and longer projects.</p>
+<div class="eyebrow" data-i18n="collections.kicker">Collections</div>
+<h1 data-i18n="collections.title">Collections.</h1>
+<p data-i18n="collections.intro">Special collections beyond the geographic archive.</p>
 </section>
 <section class="story-grid" id="stories"></section>
 <p class="empty" id="status"></p>
@@ -58,10 +58,10 @@ window.addEventListener("DOMContentLoaded",async()=>{
     if(phone.length){
       const cover=photos.find(p=>p.path===phone[0]);
       const a=document.createElement("a");a.className="story-card";a.href="phone.html";
-      if(cover){const frame=document.createElement("div");frame.className="story-cover";const im=document.createElement("img");im.src=PhotoSite.src(cover);im.alt="Shot on phone";im.loading="lazy";frame.append(im);a.append(frame)}
+      if(cover){const frame=document.createElement("div");frame.className="story-cover";const im=document.createElement("img");im.src=PhotoSite.src(cover);im.alt="Shot on iPhone";im.loading="lazy";frame.append(im);a.append(frame)}
       const meta=document.createElement("div");meta.className="story-meta";meta.textContent="Collection";
-      const h=document.createElement("h2");h.dataset.i18n="phone.title";h.textContent="Shot on phone";
-      const p=document.createElement("p");p.className="story-desc";p.dataset.i18n="phone.intro";p.textContent="Occasional photographs made with a phone.";
+      const h=document.createElement("h2");h.dataset.i18n="iphone.title";h.textContent="Shot on iPhone";
+      const p=document.createElement("p");p.className="story-desc";p.dataset.i18n="iphone.intro";p.textContent="Occasional photographs made with an iPhone.";
       a.append(meta,h,p);root.append(a);
     }
     stories.forEach(s=>{
