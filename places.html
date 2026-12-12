@@ -1,112 +1,69 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Places — Moonless Photography</title>
 <meta name="description" content="Photography by Moonless, organized by place.">
-<meta name="theme-color" content="#f4f1ea">
-<meta property="og:title" content="Places — Moonless Photography">
-<meta property="og:description" content="Photographs organized by place.">
-<meta property="og:type" content="website">
+<meta name="theme-color" content="#f8f7f3">
 <link rel="canonical" href="https://moonlesssyr.github.io/photography/places.html">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="site.css">
-<script src="site.js" defer></script>
+<link rel="stylesheet" href="site.css"><script src="site.js" defer></script>
 </head>
 <body>
-<a class="skip-link" href="#content">Skip to content</a>
-<header class="site-header">
-<a class="brand" href="./">Moonless / Photography</a>
-<div class="nav-wrap">
-<nav class="site-nav" aria-label="Primary">
-<a href="./" data-i18n="nav.work">Work</a>
-<a href="places.html" aria-current="page" data-i18n="nav.places">Places</a>
-<a href="stories.html" data-stories-link hidden data-i18n="nav.stories">Stories</a>
-<a href="about.html" data-i18n="nav.about">About</a>
-<a href="collaborate.html" class="nav-secondary" data-i18n="nav.collaborate">Collaborate</a>
-</nav>
-<div class="language-switch" aria-label="Language">
-<button type="button" data-lang="en" aria-pressed="true">EN</button>
-<span>/</span>
-<button type="button" data-lang="zh" aria-pressed="false">中文</button>
-</div>
-</div>
-</header>
-<main class="page-main" id="content">
-<div class="kicker" data-i18n="places.kicker">Archive</div>
-<h1 class="page-title" data-i18n="places.title">Places.</h1>
-<nav class="place-nav" id="placeNav" aria-label="Places"></nav>
-<div id="iphone"></div>
-<div id="places"></div>
-<p class="empty" id="status"></p>
+<header class="site-header"><a class="brand" href="./">Moonless</a>
+<div class="nav-wrap"><nav class="site-nav">
+<a href="./" data-i18n="nav.work">Work</a><a href="places.html" aria-current="page" data-i18n="nav.places">Places</a>
+<a href="stories.html" data-stories-link hidden data-i18n="nav.stories">Stories</a><a href="about.html" data-i18n="nav.about">About</a>
+<a href="collaborate.html" class="nav-secondary" data-i18n="nav.collaborate">Collaborate</a></nav>
+<div class="language-switch"><button data-lang="en" aria-pressed="true">EN</button><span>/</span><button data-lang="zh" aria-pressed="false">中</button></div></div></header>
+<main id="content">
+<section class="archive-head">
+<h1 data-i18n="places.title">Places.</h1>
+<p data-i18n="places.kicker">An archive of places lived in, passed through, and remembered.</p>
+</section>
+<nav class="place-nav" id="placeNav"></nav><div id="iphone"></div><div id="places"></div><p class="empty" id="status"></p>
 </main>
-<footer class="site-footer"><span data-i18n="footer.rights">© Moonless. All photographs reserved.</span></footer>
-<dialog class="lightbox" id="viewer" aria-label="Photo viewer">
-<div class="lightbox-inner">
-<div class="lightbox-controls">
-<button data-viewer-prev type="button" data-i18n="viewer.prev">← Previous</button>
-<button data-viewer-close type="button" data-i18n="viewer.close">Close</button>
-<button data-viewer-next type="button" data-i18n="viewer.next">Next →</button>
-</div>
-<img data-viewer-image alt="">
-</div>
-</dialog>
+<footer class="site-footer"><span data-i18n="footer.rights">© Moonless. All photographs reserved.</span><a href="collaborate.html" class="nav-secondary" data-i18n="nav.collaborate">Collaborate</a></footer>
+<dialog class="lightbox" id="viewer"><div class="lightbox-inner"><div class="lightbox-controls"><button data-viewer-prev data-i18n="viewer.prev">← Previous</button><button data-viewer-close data-i18n="viewer.close">Close</button><button data-viewer-next data-i18n="viewer.next">Next →</button></div><img data-viewer-image alt=""></div></dialog>
 <script>
 window.addEventListener("DOMContentLoaded",async()=>{
-  const viewer=PhotoSite.createViewer();
-  const status=document.getElementById("status");
-  const nav=document.getElementById("placeNav");
+  PhotoSite.toggleStoriesLinks();PhotoSite.initLanguage();
+  const viewer=PhotoSite.createViewer(),nav=document.getElementById("placeNav"),status=document.getElementById("status");
   let allPhotos=[],iphonePaths=[],placeTranslations={};
   const isZh=()=>document.documentElement.lang.startsWith("zh");
   const displayPlace=name=>isZh()?(placeTranslations[name]||name):name;
-  function addSection(parent,name,items,allPhotos){
-    const id=PhotoSite.slug(name);
-    const section=document.createElement("section");
-    section.className="place-section";
-    section.id=id;
-    const head=document.createElement("div");
-    head.className="place-heading";
-    const displayName=name==="By iPhone"?(isZh()?"iPhone 拍摄":"By iPhone"):displayPlace(name);
-    const h=document.createElement("h2");h.textContent=displayName;
-    const count=document.createElement("span");count.className="count";
-    count.textContent=items.length+" photograph"+(items.length===1?"":"s");
-    head.append(h,count);
-    const grid=document.createElement("div");grid.className="masonry";
-    grid.style.padding="0";
-    items.forEach(([p,i])=>grid.append(PhotoSite.photoFigure(p,viewer.open,i,name)));
-    section.append(head,grid);parent.append(section);
-    const link=document.createElement("a");link.href="#"+id;link.textContent=displayName;nav.append(link);
+  function addSection(parent,name,items,index){
+    const id=PhotoSite.slug(name),displayName=name==="By iPhone"?(isZh()?"iPhone 拍摄":"By iPhone"):displayPlace(name);
+    const s=document.createElement("section");s.className="place-section";s.id=id;
+    const h=document.createElement("div");h.className="place-heading";
+    h.innerHTML='<span class="place-index"></span><h2></h2><span class="count"></span>';
+    h.querySelector(".place-index").textContent=String(index).padStart(2,"0");
+    h.querySelector("h2").textContent=displayName;
+    h.querySelector(".count").textContent=items.length+" photograph"+(items.length===1?"":"s");
+    const feature=document.createElement("figure");feature.className="place-feature";
+    const first=items[0],fim=document.createElement("img");fim.src=PhotoSite.src(first[0]);fim.alt=displayName;fim.loading="lazy";fim.onclick=()=>viewer.open(first[1]);feature.append(fim);
+    const strip=document.createElement("div");strip.className="place-strip";
+    items.slice(1).forEach(([p,i])=>{const f=PhotoSite.photoFigure(p,viewer.open,i,displayName);strip.append(f)});
+    s.append(h,feature,strip);parent.append(s);
+    const a=document.createElement("a");a.href="#"+id;a.textContent=displayName;nav.append(a);
   }
-  function renderPlaces(){
-    nav.replaceChildren();
-    document.getElementById("iphone").replaceChildren();
-    document.getElementById("places").replaceChildren();
-    const iphoneSet=new Set(iphonePaths);
-    const iphoneItems=allPhotos.map((p,i)=>[p,i]).filter(([p])=>iphoneSet.has(p.path));
-    if(iphoneItems.length)addSection(document.getElementById("iphone"),"By iPhone",iphoneItems,allPhotos);
+  function render(){
+    nav.replaceChildren();document.getElementById("iphone").replaceChildren();document.getElementById("places").replaceChildren();
+    let idx=1;
+    const iphoneSet=new Set(iphonePaths),iphoneItems=allPhotos.map((p,i)=>[p,i]).filter(([p])=>iphoneSet.has(p.path));
+    if(iphoneItems.length)addSection(document.getElementById("iphone"),"By iPhone",iphoneItems,idx++);
     const groups=new Map();
-    allPhotos.forEach((p,i)=>{
-      if(!groups.has(p.category))groups.set(p.category,[]);
-      groups.get(p.category).push([p,i]);
-    });
-    [...groups.entries()].sort((a,b)=>a[0].localeCompare(b[0])).forEach(([name,items])=>{
-      addSection(document.getElementById("places"),name,items,allPhotos);
-    });
+    allPhotos.forEach((p,i)=>{if(!groups.has(p.category))groups.set(p.category,[]);groups.get(p.category).push([p,i])});
+    [...groups.entries()].sort((a,b)=>a[0].localeCompare(b[0])).forEach(([name,items])=>addSection(document.getElementById("places"),name,items,idx++));
   }
   try{
     [allPhotos,iphonePaths,placeTranslations]=await Promise.all([
       fetch("gallery.json?v="+Date.now()).then(r=>r.json()),
       fetch("iphone.json?v="+Date.now()).then(r=>r.ok?r.json():[]).catch(()=>[]),
-      fetch("place-translations.json?v="+Date.now()).then(r=>r.ok?r.json():{}).catch(()=>({}))
-    ]);
-    viewer.setItems(allPhotos);
-    renderPlaces();
-    window.addEventListener("moonless-language-changed",renderPlaces);
-    status.textContent=allPhotos.length?"":"No photographs yet.";
+      fetch("place-translations.json?v="+Date.now()).then(r=>r.ok?r.json():{}).catch(()=>({})
+    )]);
+    viewer.setItems(allPhotos);render();window.addEventListener("moonless-language-changed",render);
   }catch(e){status.textContent="Archive could not load."}
 });
 </script>
-<script>window.addEventListener("DOMContentLoaded",()=>{PhotoSite.toggleStoriesLinks();PhotoSite.initLanguage()});</script>
-</body>
-</html>
+</body></html>
