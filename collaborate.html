@@ -39,7 +39,7 @@
 </div>
 <div class="detail-grid">
 <div class="meta-label" data-i18n="collab.contact">Contact</div>
-<div class="detail-copy" id="contactBox">If you found this site through one of my social profiles, you can contact me there.</div>
+<div class="detail-copy" id="contactBox" data-i18n="collab.contactFallback">If you found this site through one of my social profiles, you can contact me there.</div>
 </div>
 </main>
 <footer class="site-footer"><span data-i18n="footer.rights">© Moonless. All photographs reserved.</span></footer>
@@ -48,12 +48,23 @@ window.addEventListener("DOMContentLoaded",async()=>{
   PhotoSite.toggleStoriesLinks();PhotoSite.initLanguage();
   try{
     const c=await fetch("contact.json?v="+Date.now()).then(r=>r.ok?r.json():{});
-    if(c.url&&c.label){
-      const box=document.getElementById("contactBox");
+    const box=document.getElementById("contactBox");
+    const items=[
+      c.email&&{label:"Email",url:c.email},
+      c.xiaohongshu&&{label:"Xiaohongshu / 小红书",url:c.xiaohongshu},
+      c.instagram&&{label:"Instagram",url:c.instagram}
+    ].filter(Boolean);
+    if(items.length){
       box.textContent="";
-      const a=document.createElement("a");a.className="cta-button";a.href=c.url;a.textContent=c.label;
-      if(/^https?:/.test(c.url)){a.target="_blank";a.rel="noopener noreferrer"}
-      box.append(a);
+      items.forEach(item=>{
+        const a=document.createElement("a");
+        a.className="cta-button";
+        a.href=item.url.startsWith("mailto:")?item.url:item.url;
+        a.textContent=item.label;
+        if(/^https?:/.test(item.url)){a.target="_blank";a.rel="noopener noreferrer"}
+        a.style.marginRight="8px";
+        box.append(a);
+      });
     }
   }catch(e){}
 });
