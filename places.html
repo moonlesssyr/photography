@@ -57,6 +57,9 @@ window.addEventListener("DOMContentLoaded",async()=>{
   const viewer=PhotoSite.createViewer();
   const status=document.getElementById("status");
   const nav=document.getElementById("placeNav");
+  let allPhotos=[],iphonePaths=[],placeTranslations={};
+  const isZh=()=>document.documentElement.lang.startsWith("zh");
+  const displayPlace=name=>isZh()?(placeTranslations[name]||name):name;
   function addSection(parent,name,items,allPhotos){
     const id=PhotoSite.slug(name);
     const section=document.createElement("section");
@@ -64,7 +67,8 @@ window.addEventListener("DOMContentLoaded",async()=>{
     section.id=id;
     const head=document.createElement("div");
     head.className="place-heading";
-    const h=document.createElement("h2");h.textContent=name;
+    const displayName=name==="By iPhone"?(isZh()?"iPhone 拍摄":"By iPhone"):displayPlace(name);
+    const h=document.createElement("h2");h.textContent=displayName;
     const count=document.createElement("span");count.className="count";
     count.textContent=items.length+" photograph"+(items.length===1?"":"s");
     head.append(h,count);
@@ -72,26 +76,34 @@ window.addEventListener("DOMContentLoaded",async()=>{
     grid.style.padding="0";
     items.forEach(([p,i])=>grid.append(PhotoSite.photoFigure(p,viewer.open,i,name)));
     section.append(head,grid);parent.append(section);
-    const link=document.createElement("a");link.href="#"+id;link.textContent=name;nav.append(link);
+    const link=document.createElement("a");link.href="#"+id;link.textContent=displayName;nav.append(link);
   }
-  try{
-    const [photos,iphone]=await Promise.all([
-      fetch("gallery.json?v="+Date.now()).then(r=>r.json()),
-      fetch("iphone.json?v="+Date.now()).then(r=>r.ok?r.json():[]).catch(()=>[])
-    ]);
-    viewer.setItems(photos);
-    const iphoneSet=new Set(iphone);
-    const iphoneItems=photos.map((p,i)=>[p,i]).filter(([p])=>iphoneSet.has(p.path));
-    if(iphoneItems.length)addSection(document.getElementById("iphone"),document.documentElement.lang.startsWith("zh")?"iPhone 拍摄":"By iPhone",iphoneItems,photos);
+  function renderPlaces(){
+    nav.replaceChildren();
+    document.getElementById("iphone").replaceChildren();
+    document.getElementById("places").replaceChildren();
+    const iphoneSet=new Set(iphonePaths);
+    const iphoneItems=allPhotos.map((p,i)=>[p,i]).filter(([p])=>iphoneSet.has(p.path));
+    if(iphoneItems.length)addSection(document.getElementById("iphone"),"By iPhone",iphoneItems,allPhotos);
     const groups=new Map();
-    photos.forEach((p,i)=>{
+    allPhotos.forEach((p,i)=>{
       if(!groups.has(p.category))groups.set(p.category,[]);
       groups.get(p.category).push([p,i]);
     });
     [...groups.entries()].sort((a,b)=>a[0].localeCompare(b[0])).forEach(([name,items])=>{
-      addSection(document.getElementById("places"),name,items,photos);
+      addSection(document.getElementById("places"),name,items,allPhotos);
     });
-    status.textContent=photos.length?"":"No photographs yet.";
+  }
+  try{
+    [allPhotos,iphonePaths,placeTranslations]=await Promise.all([
+      fetch("gallery.json?v="+Date.now()).then(r=>r.json()),
+      fetch("iphone.json?v="+Date.now()).then(r=>r.ok?r.json():[]).catch(()=>[]),
+      fetch("place-translations.json?v="+Date.now()).then(r=>r.ok?r.json():{}).catch(()=>({}))
+    ]);
+    viewer.setItems(allPhotos);
+    renderPlaces();
+    window.addEventListener("moonless-language-changed",renderPlaces);
+    status.textContent=allPhotos.length?"":"No photographs yet.";
   }catch(e){status.textContent="Archive could not load."}
 });
 </script>
