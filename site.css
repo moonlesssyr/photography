@@ -550,3 +550,74 @@ button{font:inherit}
     justify-self:center;
   }
 }
+
+/* Refined Places index */
+.place-list{
+  max-width:1180px;
+  margin:auto;
+  padding:0 28px 120px;
+  border-top:1px solid var(--line);
+}
+.place-list-row{
+  min-height:170px;
+  display:grid;
+  grid-template-columns:1fr 240px;
+  gap:40px;
+  align-items:center;
+  border-bottom:1px solid var(--line);
+  padding:20px 0;
+}
+.place-list-meta{
+  display:grid;
+  grid-template-columns:70px minmax(0,1fr) auto;
+  gap:18px;
+  align-items:baseline;
+}
+.place-list-number,
+.place-list-count{
+  font-size:10px;
+  letter-spacing:.08em;
+  text-transform:uppercase;
+  color:var(--muted);
+}
+.place-list-meta h2{
+  margin:0;
+  font:400 clamp(30px,4vw,54px)/1 Georgia,"Times New Roman",serif;
+  letter-spacing:-.03em;
+}
+.place-list-thumb{
+  height:130px;
+  display:flex;
+  justify-content:flex-end;
+  align-items:center;
+  overflow:hidden;
+}
+.place-list-thumb img{
+  max-width:220px;
+  max-height:130px;
+  width:auto;
+  height:auto;
+  object-fit:contain;
+  transition:transform .25s ease,opacity .2s ease;
+}
+.place-list-row:hover .place-list-thumb img{
+  transform:scale(1.02);
+  opacity:.92;
+}
+@media(max-width:760px){
+  .place-list{padding:0 16px 80px}
+  .place-list-row{
+    min-height:120px;
+    grid-template-columns:1fr 110px;
+    gap:14px;
+    padding:14px 0;
+  }
+  .place-list-meta{
+    grid-template-columns:30px 1fr;
+    gap:8px;
+  }
+  .place-list-count{grid-column:2}
+  .place-list-meta h2{font-size:28px}
+  .place-list-thumb{height:90px}
+  .place-list-thumb img{max-width:110px;max-height:90px}
+}
