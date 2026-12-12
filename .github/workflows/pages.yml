@@ -10,6 +10,8 @@ on:
       - "stories.html"
       - "collaborate.html"
       - "stories.json"
+      - "pride.json"
+      - "pride.html"
       - "contact.json"
       - "place-translations.json"
       - "404.html"
