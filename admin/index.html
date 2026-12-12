@@ -84,7 +84,7 @@ pre{white-space:pre-wrap;font-size:12px}
 <p class="notice muted"><strong>Original</strong> uploads the browser-provided file unchanged. This may preserve EXIF metadata, including location data. High quality re-encodes the image and normally removes EXIF metadata.</p>
 <label class="check"><input id="featureNew" type="checkbox"> Add to homepage selection</label>
 <label class="check"><input id="iphoneNew" type="checkbox"> Add to Shot on phone collection</label>
-<label class="check"><input id="prideNew" type="checkbox"> Add to Pride collection</label>
+<label class="check"><input id="prideNew" type="checkbox"> Add to Better World collection</label>
 <button id="submit">Upload photographs</button>
 </form>
 <pre id="status"></pre>
@@ -619,7 +619,7 @@ $("uploadForm").onsubmit=async e=>{
     if(zh&&place){placeTranslations[place]=zh;await saveList("place-translations.json",placeTranslations,"Update place translations")}
     if($("featureNew").checked&&added.length){featured=[...new Set([...featured,...added])];await saveList("featured.json",featured,"Update homepage selection")}
     if($("iphoneNew").checked&&added.length){iphone=[...new Set([...iphone,...added])];await saveList("iphone.json",iphone,"Update iPhone collection")}
-    if($("prideNew").checked&&added.length){pride=[...new Set([...pride,...added])];await saveList("pride.json",pride,"Update Pride collection")}
+    if($("prideNew").checked&&added.length){pride=[...new Set([...pride,...added])];await saveList("pride.json",pride,"Update Better World collection")}
     if(added.length){
       added.forEach(path=>gallery.push({path,title:path.split("/").pop().replace(/\.[^.]+$/,""),category:place}));
       renderExisting();renderPlaces();renderCoverGrid();renderPlaceOrder();
@@ -790,7 +790,7 @@ $("deleteSelected").onclick=async()=>{
     featured=featured.filter(x=>!gone.has(x));iphone=iphone.filter(x=>!gone.has(x));pride=pride.filter(x=>!gone.has(x));
     await saveList("featured.json",featured,"Clean homepage selection");
     await saveList("iphone.json",iphone,"Clean iPhone collection");
-    await saveList("pride.json",pride,"Clean Pride collection");
+    await saveList("pride.json",pride,"Clean Better World collection");
     Object.keys(placeCovers).forEach(place=>{if(gone.has(placeCovers[place]))delete placeCovers[place]});
     await saveList("place-covers.json",placeCovers,"Clean place covers");
     Object.keys(albumOrders).forEach(place=>{albumOrders[place]=albumOrders[place].filter(path=>!gone.has(path))});
