@@ -61,6 +61,7 @@ pre{white-space:pre-wrap;font-size:12px}
 <p class="notice muted"><strong>Original</strong> uploads the browser-provided file unchanged. This may preserve EXIF metadata, including location data. High quality re-encodes the image and normally removes EXIF metadata.</p>
 <label class="check"><input id="featureNew" type="checkbox"> Add to homepage selection</label>
 <label class="check"><input id="iphoneNew" type="checkbox"> Shot on iPhone</label>
+<label class="check"><input id="prideNew" type="checkbox"> Add to Pride collection</label>
 <button id="submit">Upload photographs</button>
 </form>
 <pre id="status"></pre>
@@ -107,7 +108,7 @@ const $=id=>document.getElementById(id);
 const owner="moonlesssyr",repo="photography",branch="main";
 const api="https://api.github.com/repos/"+owner+"/"+repo+"/contents/";
 const tokenKey="yanruPhotographyGitHubToken";
-let gallery=[],featured=[],iphone=[],stories=[],contact={},placeTranslations={},uploadItems=[];
+let gallery=[],featured=[],iphone=[],pride=[],stories=[],contact={},placeTranslations={},uploadItems=[];
 
 const headers=()=>({Authorization:"Bearer "+$("token").value,Accept:"application/vnd.github+json","Content-Type":"application/json"});
 const enc=s=>btoa(unescape(encodeURIComponent(s)));
@@ -143,10 +144,11 @@ async function saveList(name,list,message){
 }
 async function loadData(){
   const stamp=Date.now();
-  [gallery,featured,iphone,stories,contact,placeTranslations]=await Promise.all([
+  [gallery,featured,iphone,pride,stories,contact,placeTranslations]=await Promise.all([
     fetch("../gallery.json?v="+stamp).then(r=>r.json()),
     fetch("../featured.json?v="+stamp).then(r=>r.ok?r.json():[]).catch(()=>[]),
     fetch("../iphone.json?v="+stamp).then(r=>r.ok?r.json():[]).catch(()=>[]),
+    fetch("../pride.json?v="+stamp).then(r=>r.ok?r.json():[]).catch(()=>[]),
     fetch("../stories.json?v="+stamp).then(r=>r.ok?r.json():[]).catch(()=>[]),
     fetch("../contact.json?v="+stamp).then(r=>r.ok?r.json():{}).catch(()=>({})),
     fetch("../place-translations.json?v="+stamp).then(r=>r.ok?r.json():{}).catch(()=>({}))
@@ -272,6 +274,7 @@ $("uploadForm").onsubmit=async e=>{
     if(zh&&place){placeTranslations[place]=zh;await saveList("place-translations.json",placeTranslations,"Update place translations")}
     if($("featureNew").checked&&added.length){featured=[...new Set([...featured,...added])];await saveList("featured.json",featured,"Update homepage selection")}
     if($("iphoneNew").checked&&added.length){iphone=[...new Set([...iphone,...added])];await saveList("iphone.json",iphone,"Update iPhone collection")}
+    if($("prideNew").checked&&added.length){pride=[...new Set([...pride,...added])];await saveList("pride.json",pride,"Update Pride collection")}
     if(added.length)await triggerDeploy();
     log.push("Finished. Publishing the site.");
   }catch(err){log.push("Publish step failed: "+err.message)}
@@ -357,9 +360,10 @@ $("deleteSelected").onclick=async()=>{
   }
   try{
     const gone=new Set(selected);
-    featured=featured.filter(x=>!gone.has(x));iphone=iphone.filter(x=>!gone.has(x));
+    featured=featured.filter(x=>!gone.has(x));iphone=iphone.filter(x=>!gone.has(x));pride=pride.filter(x=>!gone.has(x));
     await saveList("featured.json",featured,"Clean homepage selection");
     await saveList("iphone.json",iphone,"Clean iPhone collection");
+    await saveList("pride.json",pride,"Clean Pride collection");
     await triggerDeploy();log.push("Publishing changes.");
   }catch(err){log.push("Cleanup failed: "+err.message)}
   $("manageStatus").textContent=log.join("\n");$("deleteSelected").disabled=false;
