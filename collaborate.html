@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Collaborate — Moonless Photography</title>
+<meta name="description" content="Collaborations, portraits, assisting, and creative photography projects with Moonless.">
+<meta name="theme-color" content="#f4f1ea">
+<link rel="canonical" href="https://moonlesssyr.github.io/photography/collaborate.html">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="site.css"><script src="site.js" defer></script>
+</head>
+<body>
+<a class="skip-link" href="#content">Skip to content</a>
+<header class="site-header">
+<a class="brand" href="./">Moonless / Photography</a>
+<nav class="site-nav" aria-label="Primary">
+<a href="./">Work</a><a href="places.html">Places</a><a href="stories.html" data-stories-link hidden>Stories</a><a href="collaborate.html" aria-current="page">Collaborate</a><a href="about.html">About</a>
+</nav>
+</header>
+<main class="page-main" id="content">
+<div class="kicker">Work together</div><h1 class="page-title">Collaborate.</h1>
+<p class="hero-copy">I am developing my photography practice and am open to projects that help me make stronger work, meet people, and learn by doing.</p>
+<div class="cta-grid">
+<section class="cta-card"><h2>Portraits</h2><p>Natural, location-based portraits and portrait practice with people who are comfortable creating something together.</p></section>
+<section class="cta-card"><h2>Creative projects</h2><p>Editorial, cultural, travel, place-based, and small independent projects where photography can contribute to the story.</p></section>
+<section class="cta-card"><h2>Assisting</h2><p>I am open to assisting, second-shooting, and production opportunities where I can learn from more experienced photographers.</p></section>
+<section class="cta-card"><h2>Licensing & use</h2><p>If you would like to publish, feature, or license an image from this archive, please get in touch before using it.</p></section>
+</div>
+<div class="detail-grid">
+<div class="meta-label">Contact</div>
+<div class="detail-copy" id="contactBox">If you found this site through one of my social profiles, you can contact me there.</div>
+</div>
+</main>
+<footer class="site-footer"><span>© Moonless. All photographs reserved.</span></footer>
+<script>
+window.addEventListener("DOMContentLoaded",async()=>{
+  PhotoSite.toggleStoriesLinks();
+  try{
+    const c=await fetch("contact.json?v="+Date.now()).then(r=>r.ok?r.json():{});
+    if(c.url&&c.label){
+      const box=document.getElementById("contactBox");
+      box.textContent="";
+      const a=document.createElement("a");a.className="cta-button";a.href=c.url;a.textContent=c.label;
+      if(/^https?:/.test(c.url)){a.target="_blank";a.rel="noopener noreferrer"}
+      box.append(a);
+    }
+  }catch(e){}
+});
+</script>
+</body>
+</html>
