@@ -6,6 +6,7 @@ on:
       - "deploy-trigger.txt"
       - "index.html"
       - "places.html"
+      - "place.html"
       - "about.html"
       - "stories.html"
       - "collaborate.html"
