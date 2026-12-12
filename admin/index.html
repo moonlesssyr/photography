@@ -17,11 +17,13 @@ input[type=password],input[type=text]{width:100%}button{cursor:pointer}.check{di
 <body>
 <a href="../">← Back to portfolio</a>
 <h1>Photography admin</h1>
-<p class="muted">Your GitHub token is used only for this session and is not saved.</p>
+<p class="muted">Your GitHub token is used only to access this repository.</p>
 
 <label>GitHub token
 <input id="token" type="password" autocomplete="off" placeholder="Fine-grained token with Contents read/write">
 </label>
+<label class="check"><input id="rememberToken" type="checkbox"> Remember token on this device</label>
+<button id="forgetToken" type="button">Forget saved token</button>
 
 <h2>Upload photographs</h2>
 <form id="uploadForm">
@@ -49,6 +51,26 @@ const api='https://api.github.com/repos/'+owner+'/'+repo+'/contents/';
 const headers=()=>({Authorization:'Bearer '+$('token').value,Accept:'application/vnd.github+json','Content-Type':'application/json'});
 const enc=s=>btoa(unescape(encodeURIComponent(s)));
 const safePlace=s=>s.trim().replace(/[\\/]+/g,'-').replace(/[^\p{L}\p{N} ._()-]/gu,'').replace(/\s+/g,' ').slice(0,80)||'Unsorted';
+const tokenKey='yanruPhotographyGitHubToken';
+const savedToken=localStorage.getItem(tokenKey);
+if(savedToken){$('token').value=savedToken;$('rememberToken').checked=true}
+$('rememberToken').onchange=()=>{
+  if($('rememberToken').checked&&$('token').value){
+    localStorage.setItem(tokenKey,$('token').value);
+  }else if(!$('rememberToken').checked){
+    localStorage.removeItem(tokenKey);
+  }
+};
+$('token').addEventListener('change',()=>{
+  if($('rememberToken').checked&&$('token').value){
+    localStorage.setItem(tokenKey,$('token').value);
+  }
+});
+$('forgetToken').onclick=()=>{
+  localStorage.removeItem(tokenKey);
+  $('token').value='';
+  $('rememberToken').checked=false;
+};
 async function put(path,content,message,sha){
   const body={message,content,branch};if(sha)body.sha=sha;
   const r=await fetch(api+path.split('/').map(encodeURIComponent).join('/'),{method:'PUT',headers:headers(),body:JSON.stringify(body)});
