@@ -1,9 +1,47 @@
-# Through My Lens
+# Yanru Photography
 
-Copy all files, including `.github`, to the root of your local photography repository. Commit and push to main. In Settings > Pages, select GitHub Actions as Source. Run Publish photography from Actions if needed.
+A static photography portfolio published with GitHub Pages.
 
-Desktop: place web-ready JPEG/PNG/WebP photos in photos/Travel, photos/Nature, etc., commit and push. The workflow indexes them automatically. Remove GPS metadata before upload.
+## Public structure
 
-Browser: open /photography/admin/ and enter a fine-grained token restricted to this repo, Contents read/write. Use a short expiration. Uploads are compressed and re-encoded as JPEG. Never commit or share the token. This is token-based upload, not OAuth login. The upload page is public, but GitHub enforces write permissions. Revoke tokens when no longer needed.
+- `index.html`: selected work
+- `places.html`: archive grouped by place, plus optional By iPhone
+- `about.html`: short biography, contact, and devices
+- `photos/<Place>/`: original or web-ready photographs
+- `featured.json`: paths shown on the homepage
+- `iphone.json`: paths also shown in By iPhone
 
-Local preview: python build.py && python -m http.server 8000
+## Publishing
+
+GitHub Actions publishes the site. Photo uploads do not trigger a deployment
+one by one. The admin page updates `deploy-trigger.txt` once after a batch.
+
+`build.py` creates `gallery.json`, `site-stats.json`, and `sitemap.xml`
+for the deployed site.
+
+## Admin
+
+Open `/photography/admin/`.
+
+Use a fine-grained GitHub token restricted to this repository with
+Contents read/write permission. The token can be stored in the browser on a
+trusted device. Never commit the token.
+
+The admin supports:
+
+- place-based batch uploads
+- high-quality web output (up to 4000 px, JPEG 95%)
+- original-file uploads
+- per-photo upload status
+- homepage selection
+- By iPhone tagging
+- deleting existing photographs
+
+Original-file upload does not re-encode the browser-provided file and may
+therefore retain EXIF metadata, including GPS data.
+
+## Local preview
+
+Run:
+
+`python build.py && python -m http.server 8000`
