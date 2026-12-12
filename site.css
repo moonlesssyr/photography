@@ -589,3 +589,49 @@ button{font:inherit}
   .home-masonry-item{margin-bottom:6px}
   .place-description{font-size:14px;line-height:1.65}
 }
+
+/* Optional long-form place and photo notes */
+.place-description p{
+  margin:0;
+}
+.expandable-note{
+  margin-top:10px;
+}
+.expandable-note summary,
+.photo-note-long summary{
+  cursor:pointer;
+  list-style:none;
+}
+.expandable-note summary::-webkit-details-marker,
+.photo-note-long summary::-webkit-details-marker{display:none}
+.expandable-note summary{
+  display:inline-block;
+  font:10px/1.4 Arial,Helvetica,sans-serif;
+  letter-spacing:.08em;
+  text-transform:uppercase;
+  border-bottom:1px solid currentColor;
+  color:var(--ink);
+}
+.expandable-note[open] > summary{margin-bottom:14px}
+.photo-note{
+  display:block;
+  margin-top:8px;
+  color:var(--muted);
+  font:12px/1.55 Georgia,"Times New Roman",serif;
+  white-space:pre-line;
+}
+.photo-note-long summary{
+  color:var(--muted);
+  font:12px/1.55 Georgia,"Times New Roman",serif;
+}
+.photo-note-long summary:after{
+  content:"  +";
+  font-family:Arial,Helvetica,sans-serif;
+}
+.photo-note-long[open] summary{display:none}
+.photo-note-long p{
+  margin:0;
+}
+@media(max-width:760px){
+  .photo-note{font-size:11px;line-height:1.5;margin-top:6px}
+}
