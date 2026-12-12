@@ -35,6 +35,10 @@ pre{white-space:pre-wrap;font-size:12px}
 <div class="row"><button id="saveToken" type="button">Save token</button><button id="forgetToken" type="button">Forget token</button></div>
 <p id="tokenStatus" class="muted"></p>
 
+<h2>Site status</h2>
+<p class="muted" id="siteStats">Loading site statistics…</p>
+<p><img src="https://api.visitorbadge.io/api/visitors?path=https%3A%2F%2Fmoonlesssyr.github.io%2Fphotography%2F&label=VISITS&countColor=%232c2b28&labelColor=%23ded9cf&style=flat" alt="Approximate site visits"></p>
+
 <h2>Upload</h2>
 <form id="uploadForm">
 <label>Place
@@ -143,6 +147,9 @@ async function loadData(){
     fetch("../contact.json?v="+stamp).then(r=>r.ok?r.json():{}).catch(()=>({}))
   ]);
   renderPlaces();renderFeatured();renderManage();renderStoryGrid();renderStoryList();renderContact();
+  fetch("../site-stats.json?v="+stamp).then(r=>r.json()).then(s=>{
+    $("siteStats").textContent=s.photographs+" photographs · "+s.places+" places";
+  }).catch(()=>{$("siteStats").textContent="Site statistics will appear after the next publish."});
 }
 function renderPlaces(){
   const places=[...new Set(gallery.map(p=>p.category))].sort();
