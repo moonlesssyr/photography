@@ -10,7 +10,7 @@
 *{box-sizing:border-box}body{max-width:1040px;margin:32px auto;padding:20px;font:15px/1.55 system-ui;background:var(--bg);color:var(--ink)}
 a{color:inherit}h1{font:400 52px Georgia,serif;margin-bottom:8px}h2{font:400 26px Georgia,serif;margin:0 0 10px}h3{font:600 16px system-ui;margin:0 0 8px}
 label{display:block;margin:18px 0}input,button,select{font:inherit;padding:11px 12px;border:1px solid #bbb;background:#fff}
-input[type=password],input[type=text],select{width:100%}button{cursor:pointer}.row{display:flex;gap:10px;flex-wrap:wrap}
+input[type=password],input[type=text],select,textarea{width:100%}textarea{font:inherit;padding:11px 12px;border:1px solid #bbb;background:#fff;resize:vertical}button{cursor:pointer}.row{display:flex;gap:10px;flex-wrap:wrap}
 .check{display:flex;gap:10px;align-items:center}.check input{width:auto}.muted{color:var(--muted);font-size:13px}.notice{padding:12px 14px;border:1px solid var(--line);background:#faf8f3}
 pre{white-space:pre-wrap;font-size:12px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;margin:16px 0}
@@ -131,6 +131,22 @@ pre{white-space:pre-wrap;font-size:12px}
 <pre id="placeOrderStatus"></pre>
 </div></details>
 
+<details class="subsection"><summary>Place description</summary><div class="subsection-body">
+<h2>Place description</h2>
+<p class="muted">Optional. Leave both fields empty if this place does not need an introduction.</p>
+<label>Place
+<select id="notePlace"><option value="">Choose a place</option></select>
+</label>
+<label>English
+<textarea id="placeNoteEn" rows="6" placeholder="Optional short note about this place"></textarea>
+</label>
+<label>中文
+<textarea id="placeNoteZh" rows="6" placeholder="可选：写一段关于这个地点的话"></textarea>
+</label>
+<button id="savePlaceNote" type="button">Save place description</button>
+<pre id="placeNoteStatus"></pre>
+</div></details>
+
 <details class="subsection"><summary>Album photo order</summary><div class="subsection-body">
 <h2>Album photo order</h2>
 <p class="muted">Choose a place, then drag photographs into the order you want. On touch devices, use the arrow buttons.</p>
@@ -188,7 +204,7 @@ const $=id=>document.getElementById(id);
 const owner="moonlesssyr",repo="photography",branch="main";
 const api="https://api.github.com/repos/"+owner+"/"+repo+"/contents/";
 const tokenKey="yanruPhotographyGitHubToken";
-let gallery=[],featured=[],iphone=[],pride=[],stories=[],contact={},placeTranslations={},placeCovers={},placeOrder=[],albumOrders={},uploadItems=[];
+let gallery=[],featured=[],iphone=[],pride=[],stories=[],contact={},placeTranslations={},placeCovers={},placeOrder=[],albumOrders={},placeNotes={},uploadItems=[];
 
 const headers=()=>({Authorization:"Bearer "+$("token").value,Accept:"application/vnd.github+json","Content-Type":"application/json"});
 const enc=s=>btoa(unescape(encodeURIComponent(s)));
@@ -229,7 +245,7 @@ async function saveList(name,list,message){
 }
 async function loadData(){
   const stamp=Date.now();
-  [gallery,featured,iphone,pride,stories,contact,placeTranslations,placeCovers,placeOrder,albumOrders]=await Promise.all([
+  [gallery,featured,iphone,pride,stories,contact,placeTranslations,placeCovers,placeOrder,albumOrders,placeNotes]=await Promise.all([
     fetch("../gallery.json?v="+stamp).then(r=>r.json()),
     fetch("../featured.json?v="+stamp).then(r=>r.ok?r.json():[]).catch(()=>[]),
     fetch("../iphone.json?v="+stamp).then(r=>r.ok?r.json():[]).catch(()=>[]),
@@ -239,9 +255,10 @@ async function loadData(){
     fetch("../place-translations.json?v="+stamp).then(r=>r.ok?r.json():{}).catch(()=>({})),
     fetch("../place-covers.json?v="+stamp).then(r=>r.ok?r.json():{}).catch(()=>({})),
     fetch("../place-order.json?v="+stamp).then(r=>r.ok?r.json():[]).catch(()=>[]),
-    fetch("../place-photo-order.json?v="+stamp).then(r=>r.ok?r.json():{}).catch(()=>({}))
+    fetch("../place-photo-order.json?v="+stamp).then(r=>r.ok?r.json():{}).catch(()=>({})),
+    fetch("../place-notes.json?v="+stamp).then(r=>r.ok?r.json():{}).catch(()=>({}))
   ]);
-  renderPlaces();renderExisting();renderFeatured();renderManage();renderStoryGrid();renderStoryList();renderContact();renderCoverGrid();renderPlaceOrder();renderAlbumOrder();
+  renderPlaces();renderExisting();renderFeatured();renderManage();renderStoryGrid();renderStoryList();renderContact();renderCoverGrid();renderPlaceOrder();renderAlbumOrder();renderPlaceNote();
   fetch("../site-stats.json?v="+stamp).then(r=>r.json()).then(s=>{
     $("siteStats").textContent=s.photographs+" photographs · "+s.places+" places";
   }).catch(()=>{$("siteStats").textContent="Site statistics will appear after the next publish."});
@@ -275,11 +292,13 @@ function renderPlaces(){
   $("managePlace").innerHTML='<option value="">All places</option>';
   $("coverPlace").innerHTML='<option value="">Choose a place</option>';
   $("albumOrderPlace").innerHTML='<option value="">Choose a place</option>';
+  $("notePlace").innerHTML='<option value="">Choose a place</option>';
   places.forEach(place=>{
     const o=document.createElement("option");o.value=place;$("placeList").append(o);
     const m=document.createElement("option");m.value=place;m.textContent=place;$("managePlace").append(m);
     const c=document.createElement("option");c.value=place;c.textContent=place;$("coverPlace").append(c);
     const ao=document.createElement("option");ao.value=place;ao.textContent=place;$("albumOrderPlace").append(ao);
+    const np=document.createElement("option");np.value=place;np.textContent=place;$("notePlace").append(np);
   });
 }
 function card(p,checked=false,label="",manage=false){
@@ -315,6 +334,12 @@ function renderPlaceOrder(){
     down.onclick=()=>{[placeOrder[i+1],placeOrder[i]]=[placeOrder[i],placeOrder[i+1]];renderPlaceOrder()};
     actions.append(up,down);row.append(num,name,actions);root.append(row);
   });
+}
+function renderPlaceNote(){
+  const place=$("notePlace")?.value||"";
+  const note=placeNotes[place]||{};
+  $("placeNoteEn").value=note.en||"";
+  $("placeNoteZh").value=note.zh||"";
 }
 function orderedPathsForPlace(place){
   const paths=gallery.filter(p=>p.category===place).map(p=>p.path);
@@ -402,6 +427,7 @@ $("place").addEventListener("input",()=>{
 $("managePlace").onchange=renderManage;
 $("coverPlace").onchange=renderCoverGrid;
 $("albumOrderPlace").onchange=renderAlbumOrder;
+$("notePlace").onchange=renderPlaceNote;
 $("featuredFilter").onchange=renderFeatured;
 
 document.querySelectorAll("[data-open-section]").forEach(button=>{
@@ -508,6 +534,23 @@ $("saveCover").onclick=async()=>{
     await triggerDeploy();
     $("coverStatus").textContent="Place cover saved.";
   }catch(err){$("coverStatus").textContent=err.message}
+};
+
+$("savePlaceNote").onclick=async()=>{
+  if(!$("token").value){$("placeNoteStatus").textContent="Enter your GitHub token first.";return}
+  const place=$("notePlace").value;
+  if(!place){$("placeNoteStatus").textContent="Choose a place first.";return}
+  const en=$("placeNoteEn").value.trim();
+  const zh=$("placeNoteZh").value.trim();
+  if(en||zh)placeNotes[place]={en,zh};
+  else delete placeNotes[place];
+  try{
+    await saveList("place-notes.json",placeNotes,"Update place description");
+    await triggerDeploy();
+    $("placeNoteStatus").textContent=(en||zh)
+      ?"Place description saved and publishing."
+      :"Place description removed and publishing.";
+  }catch(err){$("placeNoteStatus").textContent=err.message}
 };
 
 $("saveAlbumOrder").onclick=async()=>{
