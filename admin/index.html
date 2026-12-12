@@ -22,7 +22,7 @@ pre{white-space:pre-wrap;font-size:12px}
 .admin-nav{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin:28px 0}.admin-nav button{background:#faf8f3;text-align:left;border-color:var(--line);font-size:12px}.admin-nav button:hover{background:#fff}
 .admin-section{border:1px solid var(--line);background:#faf8f3;margin:12px 0}.admin-section>summary{list-style:none;cursor:pointer;padding:18px 20px;font:400 23px Georgia,serif;display:flex;justify-content:space-between;align-items:center}.admin-section>summary::-webkit-details-marker{display:none}.admin-section>summary:after{content:"+";font:18px system-ui;color:var(--muted)}.admin-section[open]>summary:after{content:"−"}.admin-body{padding:0 20px 22px;border-top:1px solid var(--line)}
 .subsection{border-top:1px solid var(--line);padding:0}.subsection>summary{cursor:pointer;padding:15px 0;font-weight:650}.subsection-body{padding:0 0 20px}
-.album-order-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(135px,1fr));gap:10px;margin:16px 0}.album-order-card{position:relative;background:#fff;border:1px solid var(--line);padding:7px;cursor:grab}.album-order-card.selected{outline:3px solid #222}.album-order-select{position:absolute;top:10px;left:10px;width:22px;height:22px;z-index:2}.album-bulk-toolbar{margin:12px 0 0}.album-bulk-toolbar button{padding:8px 10px}.album-order-card.dragging{opacity:.35}.album-order-card img{width:100%;aspect-ratio:1;object-fit:cover}.album-order-meta{display:grid;grid-template-columns:56px 1fr;gap:6px;align-items:center;margin-top:6px}.album-position-input{width:52px!important;padding:4px 5px!important;text-align:center;font-size:11px!important}.album-order-meta span{font-size:11px;color:var(--muted)}.album-order-actions{display:flex;gap:4px;justify-content:flex-end}.album-order-actions button{padding:3px 7px;font-size:12px}
+.album-order-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(135px,1fr));gap:10px;margin:16px 0}.album-order-card{position:relative;background:#fff;border:1px solid var(--line);padding:7px;cursor:grab}.album-order-card.selected{outline:3px solid #222}.album-order-select{position:absolute;top:10px;left:10px;width:22px;height:22px;z-index:2}.album-bulk-toolbar{margin:12px 0 0}.album-bulk-toolbar button{padding:8px 10px}.album-slider-panel{margin:14px 0;padding:14px;border:1px solid var(--line);background:#fff}.album-slider-head{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:8px}.album-slider-row{display:grid;grid-template-columns:28px 1fr 38px auto;gap:10px;align-items:center}.album-slider-row input[type=range]{width:100%;padding:0;border:0;background:transparent}.album-slider-value{font-variant-numeric:tabular-nums;text-align:center}.album-order-card.dragging{opacity:.35}.album-order-card img{width:100%;aspect-ratio:1;object-fit:cover}.album-order-meta{display:grid;grid-template-columns:56px 1fr;gap:6px;align-items:center;margin-top:6px}.album-position-input{width:52px!important;padding:4px 5px!important;text-align:center;font-size:11px!important}.album-order-meta span{font-size:11px;color:var(--muted)}.album-order-actions{display:flex;gap:4px;justify-content:flex-end}.album-order-actions button{padding:3px 7px;font-size:12px}
 @media(max-width:760px){.admin-nav{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:620px){body{margin:10px auto}.toolbar{grid-template-columns:1fr}.admin-section>summary{padding:15px}.admin-body{padding:0 15px 18px}.album-order-grid{grid-template-columns:repeat(2,1fr)}}
 </style>
@@ -186,6 +186,18 @@ pre{white-space:pre-wrap;font-size:12px}
 <button id="moveAlbumToPosition" type="button">Move selected to position</button>
 </div>
 <p class="muted" id="albumSelectionCount">0 selected</p>
+<div class="album-slider-panel">
+<div class="album-slider-head">
+<strong>Quick position slider</strong>
+<span class="muted">Select one or more photos, then slide to a target position.</span>
+</div>
+<div class="album-slider-row">
+<span class="muted">1</span>
+<input id="albumPositionSlider" type="range" min="1" max="1" value="1">
+<strong class="album-slider-value" id="albumSliderValue">1</strong>
+<button id="applyAlbumSlider" type="button">Move here</button>
+</div>
+</div>
 <div class="album-order-grid" id="albumOrderGrid"></div>
 <button id="saveAlbumOrder" type="button">Save album order</button>
 <pre id="albumOrderStatus"></pre>
@@ -435,6 +447,25 @@ function moveSelectedAlbumToPosition(place,start){
 function updateAlbumSelectionCount(){
   const el=$("albumSelectionCount");
   if(el)el.textContent=selectedAlbumPaths.size+" selected";
+  updateAlbumSlider();
+}
+function updateAlbumSlider(){
+  const slider=$("albumPositionSlider"),value=$("albumSliderValue");
+  if(!slider||!value)return;
+  const place=$("albumOrderPlace")?.value||"";
+  const order=place?orderedPathsForPlace(place):[];
+  const max=Math.max(1,order.length);
+  slider.max=String(max);
+  let target=Number(slider.value)||1;
+  if(selectedAlbumPaths.size){
+    const first=order.findIndex(path=>selectedAlbumPaths.has(path));
+    if(first>=0&&document.activeElement!==slider)target=first+1;
+  }
+  target=Math.max(1,Math.min(max,target));
+  slider.value=String(target);
+  value.textContent=String(target);
+  slider.disabled=!place||!order.length||!selectedAlbumPaths.size;
+  $("applyAlbumSlider").disabled=slider.disabled;
 }
 function moveSelectedAlbum(place,direction){
   const order=orderedPathsForPlace(place);
@@ -567,6 +598,15 @@ $("moveAlbumToPosition").onclick=()=>{
   const place=$("albumOrderPlace").value;
   const pos=$("albumBatchPosition").value;
   if(place&&pos)moveSelectedAlbumToPosition(place,pos);
+};
+$("albumPositionSlider").oninput=()=>{
+  $("albumSliderValue").textContent=$("albumPositionSlider").value;
+};
+$("applyAlbumSlider").onclick=()=>{
+  const place=$("albumOrderPlace").value;
+  if(place&&selectedAlbumPaths.size){
+    moveSelectedAlbumToPosition(place,$("albumPositionSlider").value);
+  }
 };
 $("photoNotePlace").onchange=renderPhotoNoteGrid;
 $("featuredFilter").onchange=renderFeatured;
