@@ -23,6 +23,8 @@
 <nav class="site-nav" aria-label="Primary">
 <a href="./" aria-current="page">Work</a>
 <a href="places.html">Places</a>
+<a href="stories.html" data-stories-link hidden>Stories</a>
+<a href="collaborate.html">Collaborate</a>
 <a href="about.html">About</a>
 </nav>
 </header>
@@ -71,5 +73,6 @@ window.addEventListener("DOMContentLoaded",async()=>{
   }catch(e){status.textContent="Gallery could not load."}
 });
 </script>
+<script>window.addEventListener("DOMContentLoaded",()=>PhotoSite.toggleStoriesLinks());</script>
 </body>
 </html>
