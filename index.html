@@ -74,9 +74,10 @@ window.addEventListener("DOMContentLoaded",async()=>{
   const status=document.getElementById("status");
   const viewer=PhotoSite.createViewer();
   try{
-    const [photos,featured]=await Promise.all([
+    const [photos,featured,homepageHero]=await Promise.all([
       fetch("gallery.json?v="+Date.now()).then(r=>r.json()),
-      fetch("featured.json?v="+Date.now()).then(r=>r.ok?r.json():[]).catch(()=>[])
+      fetch("featured.json?v="+Date.now()).then(r=>r.ok?r.json():[]).catch(()=>[]),
+      fetch("homepage-hero.json?v="+Date.now()).then(r=>r.ok?r.json():[]).catch(()=>[])
     ]);
     const byPath=new Map(photos.map(p=>[p.path,p]));
     const items=featured.map(path=>byPath.get(path)).filter(Boolean);
@@ -88,7 +89,9 @@ window.addEventListener("DOMContentLoaded",async()=>{
     }
     viewer.setItems(items);
 
-    items.slice(0,3).forEach((p,i)=>{
+    const heroItems=homepageHero.map(path=>byPath.get(path)).filter(Boolean);
+    const topItems=heroItems.length===3?heroItems:items.slice(0,3);
+    topItems.forEach((p,i)=>{
       const b=document.createElement("button");
       b.type="button";b.className="hero-tile hero-tile-"+(i+1);
       const im=document.createElement("img");
