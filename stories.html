@@ -48,11 +48,11 @@ window.addEventListener("DOMContentLoaded",async()=>{
     ]);
     if(pride.length){
       const cover=photos.find(p=>p.path===pride[0]);
-      const a=document.createElement("a");a.className="story-card";a.href="pride.html";
-      if(cover){const frame=document.createElement("div");frame.className="story-cover";const im=document.createElement("img");im.src=PhotoSite.src(cover);im.alt="Pride";im.loading="lazy";frame.append(im);a.append(frame)}
+      const a=document.createElement("a");a.className="story-card";a.href="better-world.html";
+      if(cover){const frame=document.createElement("div");frame.className="story-cover";const im=document.createElement("img");im.src=PhotoSite.src(cover);im.alt="Better World";im.loading="lazy";frame.append(im);a.append(frame)}
       const meta=document.createElement("div");meta.className="story-meta";meta.textContent="Collection";
-      const h=document.createElement("h2");h.textContent="Pride";
-      const p=document.createElement("p");p.className="story-desc";p.dataset.i18n="pride.intro";p.textContent="Photographs from Pride and LGBTQ+ community events.";
+      const h=document.createElement("h2");h.dataset.i18n="betterWorld.title";h.textContent="Better World";
+      const p=document.createElement("p");p.className="story-desc";p.dataset.i18n="betterWorld.intro";p.textContent="Photographs about openness, inclusion, community, and a better world.";
       a.append(meta,h,p);root.append(a);
     }
     if(phone.length){
