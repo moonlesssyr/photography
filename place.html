@@ -101,10 +101,7 @@ window.addEventListener("DOMContentLoaded",async()=>{
       document.getElementById("dynamicOgUrl").setAttribute("content",pageUrl);
       document.getElementById("dynamicCanonical").setAttribute("href",pageUrl);
       const desc=document.getElementById("placeDescription");
-      const note=notes[name]||{};
-      const text=document.documentElement.lang.startsWith("zh")
-        ? (note.zh||note.en||"")
-        : (note.en||note.zh||"");
+      const text=noteText;
       desc.replaceChildren();
       desc.hidden=!text;
       if(text){
