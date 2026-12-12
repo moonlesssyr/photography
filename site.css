@@ -548,3 +548,44 @@ button{font:inherit}
   }
   .place-photo-item{margin-bottom:6px}
 }
+
+/* Home Selected Work uses the same dense masonry language as place galleries. */
+.home-masonry{
+  display:block;
+  max-width:1240px;
+  margin:auto;
+  padding:0 24px 120px;
+  columns:4;
+  column-gap:10px;
+}
+.home-masonry-item{
+  display:inline-block;
+  width:100%;
+  margin:0 0 10px;
+  break-inside:avoid;
+  cursor:zoom-in;
+}
+.home-masonry-item img{
+  width:100%;
+  height:auto;
+  display:block;
+}
+.place-description{
+  max-width:620px;
+  margin:24px 0 0;
+  color:var(--muted);
+  font:15px/1.7 Georgia,"Times New Roman",serif;
+  white-space:pre-line;
+}
+@media(max-width:1100px){
+  .home-masonry{columns:3}
+}
+@media(max-width:760px){
+  .home-masonry{
+    columns:2;
+    column-gap:6px;
+    padding:0 10px 72px;
+  }
+  .home-masonry-item{margin-bottom:6px}
+  .place-description{font-size:14px;line-height:1.65}
+}
