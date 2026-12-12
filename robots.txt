@@ -2,3 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /admin/
 Sitemap: https://moonlesssyr.github.io/photography/sitemap.xml
+Sitemap: https://moonlesssyr.github.io/photography/image-sitemap.xml
