@@ -19,6 +19,7 @@ on:
       - "place-order.json"
       - "place-photo-order.json"
       - "place-notes.json"
+      - "photo-notes.json"
       - "404.html"
       - "site.css"
       - "site.js"
