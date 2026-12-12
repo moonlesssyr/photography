@@ -7,8 +7,8 @@
 <title>Photography admin</title>
 <style>
 :root{--bg:#f4f1ea;--ink:#222;--muted:#777;--line:#cfc9bd;--ok:#4f8a5b;--bad:#b14a4a;--warn:#b28b35}
-*{box-sizing:border-box}body{max-width:900px;margin:40px auto;padding:20px;font:15px/1.55 system-ui;background:var(--bg);color:var(--ink)}
-a{color:inherit}h1{font:400 52px Georgia,serif}h2{font:400 29px Georgia,serif;margin:60px 0 10px}
+*{box-sizing:border-box}body{max-width:1040px;margin:32px auto;padding:20px;font:15px/1.55 system-ui;background:var(--bg);color:var(--ink)}
+a{color:inherit}h1{font:400 52px Georgia,serif;margin-bottom:8px}h2{font:400 26px Georgia,serif;margin:0 0 10px}h3{font:600 16px system-ui;margin:0 0 8px}
 label{display:block;margin:18px 0}input,button,select{font:inherit;padding:11px 12px;border:1px solid #bbb;background:#fff}
 input[type=password],input[type=text],select{width:100%}button{cursor:pointer}.row{display:flex;gap:10px;flex-wrap:wrap}
 .check{display:flex;gap:10px;align-items:center}.check input{width:auto}.muted{color:var(--muted);font-size:13px}.notice{padding:12px 14px;border:1px solid var(--line);background:#faf8f3}
@@ -19,14 +19,29 @@ pre{white-space:pre-wrap;font-size:12px}
 .upload-item{position:relative;background:#ddd;aspect-ratio:1;overflow:hidden;border:2px solid transparent}
 .upload-item img{width:100%;height:100%;object-fit:cover}.upload-item.uploaded{border-color:var(--ok)}.upload-item.failed{border-color:var(--bad)}.upload-item.uploading{border-color:var(--warn)}.upload-item.possible-duplicate{border-color:#65758b}.existing-box{margin:14px 0 20px}.existing-box>strong{display:block;margin-bottom:3px}.existing-grid{margin-bottom:0}.existing-grid .card{aspect-ratio:4/3}.existing-grid .card .tag{background:#24303dcc}
 .toolbar{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:end}.danger{border-color:#b14a4a;color:#8f3030}.order-list{margin:16px 0;border-top:1px solid var(--line)}.order-item{display:grid;grid-template-columns:36px 1fr auto;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}.order-item .order-num{color:var(--muted);font-size:12px}.order-actions{display:flex;gap:6px}.order-actions button{padding:6px 9px}
-@media(max-width:620px){body{margin:10px auto}.toolbar{grid-template-columns:1fr}}
+.admin-nav{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin:28px 0}.admin-nav button{background:#faf8f3;text-align:left;border-color:var(--line);font-size:12px}.admin-nav button:hover{background:#fff}
+.admin-section{border:1px solid var(--line);background:#faf8f3;margin:12px 0}.admin-section>summary{list-style:none;cursor:pointer;padding:18px 20px;font:400 23px Georgia,serif;display:flex;justify-content:space-between;align-items:center}.admin-section>summary::-webkit-details-marker{display:none}.admin-section>summary:after{content:"+";font:18px system-ui;color:var(--muted)}.admin-section[open]>summary:after{content:"−"}.admin-body{padding:0 20px 22px;border-top:1px solid var(--line)}
+.subsection{border-top:1px solid var(--line);padding:0}.subsection>summary{cursor:pointer;padding:15px 0;font-weight:650}.subsection-body{padding:0 0 20px}
+.album-order-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(135px,1fr));gap:10px;margin:16px 0}.album-order-card{background:#fff;border:1px solid var(--line);padding:7px;cursor:grab}.album-order-card.dragging{opacity:.35}.album-order-card img{width:100%;aspect-ratio:1;object-fit:cover}.album-order-meta{display:grid;grid-template-columns:28px 1fr;gap:6px;align-items:center;margin-top:6px}.album-order-meta span{font-size:11px;color:var(--muted)}.album-order-actions{display:flex;gap:4px;justify-content:flex-end}.album-order-actions button{padding:3px 7px;font-size:12px}
+@media(max-width:760px){.admin-nav{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:620px){body{margin:10px auto}.toolbar{grid-template-columns:1fr}.admin-section>summary{padding:15px}.admin-body{padding:0 15px 18px}.album-order-grid{grid-template-columns:repeat(2,1fr)}}
 </style>
 </head>
 <body>
 <a href="../">← Back to portfolio</a>
 <h1>Photography admin</h1>
 <p class="muted">Private working page. It is not linked from the public site.</p>
+<nav class="admin-nav" aria-label="Admin sections">
+<button type="button" data-open-section="accessSection">Access</button>
+<button type="button" data-open-section="uploadSection">Upload</button>
+<button type="button" data-open-section="portfolioSection">Portfolio</button>
+<button type="button" data-open-section="placesSection">Places</button>
+<button type="button" data-open-section="storiesSection">Stories</button>
+<button type="button" data-open-section="librarySection">Library</button>
+</nav>
 
+<details class="admin-section" id="accessSection" open>
+<summary>Access & status</summary><div class="admin-body">
 <h2>Access</h2>
 <label>GitHub token
 <input id="token" type="password" autocomplete="off" placeholder="Fine-grained token with Contents read/write">
@@ -38,7 +53,10 @@ pre{white-space:pre-wrap;font-size:12px}
 <h2>Site status</h2>
 <p class="muted" id="siteStats">Loading site statistics…</p>
 <p><img src="https://api.visitorbadge.io/api/visitors?path=https%3A%2F%2Fmoonlesssyr.github.io%2Fphotography%2F&label=VISITS&countColor=%232c2b28&labelColor=%23ded9cf&style=flat" alt="Approximate site visits"></p>
+</div></details>
 
+<details class="admin-section" id="uploadSection" open>
+<summary>1. Upload photographs</summary><div class="admin-body">
 <h2>Upload</h2>
 <form id="uploadForm">
 <label>Place
@@ -70,7 +88,10 @@ pre{white-space:pre-wrap;font-size:12px}
 <button id="submit">Upload photographs</button>
 </form>
 <pre id="status"></pre>
+</div></details>
 
+<details class="admin-section" id="portfolioSection">
+<summary>2. Portfolio</summary><div class="admin-body">
 <h2>Selected Work</h2>
 <p class="muted">Add or remove photographs from the public Selected Work. Unchecking a photo removes it from Selected Work only; the original photo stays in its place archive.</p>
 <div class="toolbar">
@@ -86,7 +107,12 @@ pre{white-space:pre-wrap;font-size:12px}
 <div class="grid" id="featuredGrid"></div>
 <button id="saveFeatured">Save Selected Work</button>
 <pre id="featuredStatus"></pre>
+</div></details>
 
+<details class="admin-section" id="placesSection">
+<summary>3. Places</summary><div class="admin-body">
+
+<details class="subsection" open><summary>Place covers</summary><div class="subsection-body">
 <h2>Place covers</h2>
 <p class="muted">Choose one cover photograph for each place. If you do not choose one, the first photograph is used.</p>
 <label>Place
@@ -95,13 +121,30 @@ pre{white-space:pre-wrap;font-size:12px}
 <div class="grid" id="coverGrid"></div>
 <button id="saveCover" type="button">Save place cover</button>
 <pre id="coverStatus"></pre>
+</div></details>
 
+<details class="subsection"><summary>Place order</summary><div class="subsection-body">
 <h2>Place order</h2>
 <p class="muted">Choose the order in which places appear on the public Places page.</p>
 <div class="order-list" id="placeOrderList"></div>
 <button id="savePlaceOrder" type="button">Save place order</button>
 <pre id="placeOrderStatus"></pre>
+</div></details>
 
+<details class="subsection"><summary>Album photo order</summary><div class="subsection-body">
+<h2>Album photo order</h2>
+<p class="muted">Choose a place, then drag photographs into the order you want. On touch devices, use the arrow buttons.</p>
+<label>Place
+<select id="albumOrderPlace"><option value="">Choose a place</option></select>
+</label>
+<div class="album-order-grid" id="albumOrderGrid"></div>
+<button id="saveAlbumOrder" type="button">Save album order</button>
+<pre id="albumOrderStatus"></pre>
+</div></details>
+</div></details>
+
+<details class="admin-section" id="storiesSection">
+<summary>4. Stories & collections</summary><div class="admin-body">
 <h2>Stories / projects</h2>
 <p class="muted">Create a photo essay or project from existing photographs. You can also add one YouTube or Vimeo URL.</p>
 <label>Title<input id="storyTitle" type="text" placeholder="e.g. Winter in Shanxi"></label>
@@ -113,7 +156,10 @@ pre{white-space:pre-wrap;font-size:12px}
 <button id="saveStory" type="button">Publish new story</button>
 <pre id="storyStatus"></pre>
 <div id="storyList"></div>
+</div></details>
 
+<details class="admin-section" id="contactSection">
+<summary>5. Contact</summary><div class="admin-body">
 <h2>Public contact</h2>
 <p class="muted">These appear as small contact buttons on the Collaborate page.</p>
 <label>Email<input id="contactEmail" type="text" placeholder="name@example.com"></label>
@@ -121,7 +167,10 @@ pre{white-space:pre-wrap;font-size:12px}
 <label>Instagram profile URL<input id="contactInstagram" type="text" placeholder="https://www.instagram.com/..."></label>
 <button id="saveContact" type="button">Save public contacts</button>
 <pre id="contactStatus"></pre>
+</div></details>
 
+<details class="admin-section" id="librarySection">
+<summary>6. Photo library & deletion</summary><div class="admin-body">
 <h2>Manage photographs</h2>
 <div class="toolbar">
 <label>Filter by place
@@ -132,13 +181,14 @@ pre{white-space:pre-wrap;font-size:12px}
 <p class="muted">Deleting removes the file from the repository and from Featured / By iPhone lists.</p>
 <div class="grid" id="manageGrid"></div>
 <pre id="manageStatus"></pre>
+</div></details>
 
 <script>
 const $=id=>document.getElementById(id);
 const owner="moonlesssyr",repo="photography",branch="main";
 const api="https://api.github.com/repos/"+owner+"/"+repo+"/contents/";
 const tokenKey="yanruPhotographyGitHubToken";
-let gallery=[],featured=[],iphone=[],pride=[],stories=[],contact={},placeTranslations={},placeCovers={},placeOrder=[],uploadItems=[];
+let gallery=[],featured=[],iphone=[],pride=[],stories=[],contact={},placeTranslations={},placeCovers={},placeOrder=[],albumOrders={},uploadItems=[];
 
 const headers=()=>({Authorization:"Bearer "+$("token").value,Accept:"application/vnd.github+json","Content-Type":"application/json"});
 const enc=s=>btoa(unescape(encodeURIComponent(s)));
@@ -179,7 +229,7 @@ async function saveList(name,list,message){
 }
 async function loadData(){
   const stamp=Date.now();
-  [gallery,featured,iphone,pride,stories,contact,placeTranslations,placeCovers,placeOrder]=await Promise.all([
+  [gallery,featured,iphone,pride,stories,contact,placeTranslations,placeCovers,placeOrder,albumOrders]=await Promise.all([
     fetch("../gallery.json?v="+stamp).then(r=>r.json()),
     fetch("../featured.json?v="+stamp).then(r=>r.ok?r.json():[]).catch(()=>[]),
     fetch("../iphone.json?v="+stamp).then(r=>r.ok?r.json():[]).catch(()=>[]),
@@ -188,9 +238,10 @@ async function loadData(){
     fetch("../contact.json?v="+stamp).then(r=>r.ok?r.json():{}).catch(()=>({})),
     fetch("../place-translations.json?v="+stamp).then(r=>r.ok?r.json():{}).catch(()=>({})),
     fetch("../place-covers.json?v="+stamp).then(r=>r.ok?r.json():{}).catch(()=>({})),
-    fetch("../place-order.json?v="+stamp).then(r=>r.ok?r.json():[]).catch(()=>[])
+    fetch("../place-order.json?v="+stamp).then(r=>r.ok?r.json():[]).catch(()=>[]),
+    fetch("../place-photo-order.json?v="+stamp).then(r=>r.ok?r.json():{}).catch(()=>({}))
   ]);
-  renderPlaces();renderExisting();renderFeatured();renderManage();renderStoryGrid();renderStoryList();renderContact();renderCoverGrid();renderPlaceOrder();
+  renderPlaces();renderExisting();renderFeatured();renderManage();renderStoryGrid();renderStoryList();renderContact();renderCoverGrid();renderPlaceOrder();renderAlbumOrder();
   fetch("../site-stats.json?v="+stamp).then(r=>r.json()).then(s=>{
     $("siteStats").textContent=s.photographs+" photographs · "+s.places+" places";
   }).catch(()=>{$("siteStats").textContent="Site statistics will appear after the next publish."});
@@ -223,10 +274,12 @@ function renderPlaces(){
   $("placeList").replaceChildren();
   $("managePlace").innerHTML='<option value="">All places</option>';
   $("coverPlace").innerHTML='<option value="">Choose a place</option>';
+  $("albumOrderPlace").innerHTML='<option value="">Choose a place</option>';
   places.forEach(place=>{
     const o=document.createElement("option");o.value=place;$("placeList").append(o);
     const m=document.createElement("option");m.value=place;m.textContent=place;$("managePlace").append(m);
     const c=document.createElement("option");c.value=place;c.textContent=place;$("coverPlace").append(c);
+    const ao=document.createElement("option");ao.value=place;ao.textContent=place;$("albumOrderPlace").append(ao);
   });
 }
 function card(p,checked=false,label="",manage=false){
@@ -261,6 +314,49 @@ function renderPlaceOrder(){
     up.onclick=()=>{[placeOrder[i-1],placeOrder[i]]=[placeOrder[i],placeOrder[i-1]];renderPlaceOrder()};
     down.onclick=()=>{[placeOrder[i+1],placeOrder[i]]=[placeOrder[i],placeOrder[i+1]];renderPlaceOrder()};
     actions.append(up,down);row.append(num,name,actions);root.append(row);
+  });
+}
+function orderedPathsForPlace(place){
+  const paths=gallery.filter(p=>p.category===place).map(p=>p.path);
+  const saved=Array.isArray(albumOrders[place])?albumOrders[place]:[];
+  return [...saved.filter(x=>paths.includes(x)),...paths.filter(x=>!saved.includes(x))];
+}
+function moveAlbumItem(place,from,to){
+  if(to<0)return;
+  const order=orderedPathsForPlace(place);
+  if(to>=order.length)return;
+  [order[from],order[to]]=[order[to],order[from]];
+  albumOrders[place]=order;
+  renderAlbumOrder();
+}
+function renderAlbumOrder(){
+  const place=$("albumOrderPlace")?.value||"",root=$("albumOrderGrid");
+  if(!root)return;
+  root.replaceChildren();
+  if(!place)return;
+  const byPath=new Map(gallery.filter(p=>p.category===place).map(p=>[p.path,p]));
+  const order=orderedPathsForPlace(place);
+  albumOrders[place]=order;
+  order.forEach((path,i)=>{
+    const p=byPath.get(path);if(!p)return;
+    const card=document.createElement("div");card.className="album-order-card";card.draggable=true;card.dataset.index=i;
+    const img=document.createElement("img");img.src=imageUrl(path);img.alt=place;img.loading="lazy";
+    const meta=document.createElement("div");meta.className="album-order-meta";
+    const num=document.createElement("span");num.textContent=String(i+1).padStart(2,"0");
+    const actions=document.createElement("div");actions.className="album-order-actions";
+    const up=document.createElement("button");up.type="button";up.textContent="↑";up.disabled=i===0;up.onclick=()=>moveAlbumItem(place,i,i-1);
+    const down=document.createElement("button");down.type="button";down.textContent="↓";down.disabled=i===order.length-1;down.onclick=()=>moveAlbumItem(place,i,i+1);
+    actions.append(up,down);meta.append(num,actions);card.append(img,meta);
+    card.addEventListener("dragstart",e=>{card.classList.add("dragging");e.dataTransfer.setData("text/plain",String(i))});
+    card.addEventListener("dragend",()=>card.classList.remove("dragging"));
+    card.addEventListener("dragover",e=>e.preventDefault());
+    card.addEventListener("drop",e=>{
+      e.preventDefault();
+      const from=Number(e.dataTransfer.getData("text/plain")),to=i;
+      const next=orderedPathsForPlace(place),[moved]=next.splice(from,1);next.splice(to,0,moved);
+      albumOrders[place]=next;renderAlbumOrder();
+    });
+    root.append(card);
   });
 }
 function renderFeatured(){
@@ -305,7 +401,15 @@ $("place").addEventListener("input",()=>{
 });
 $("managePlace").onchange=renderManage;
 $("coverPlace").onchange=renderCoverGrid;
+$("albumOrderPlace").onchange=renderAlbumOrder;
 $("featuredFilter").onchange=renderFeatured;
+
+document.querySelectorAll("[data-open-section]").forEach(button=>{
+  button.onclick=()=>{
+    const section=$(button.dataset.openSection);
+    if(section){section.open=true;section.scrollIntoView({behavior:"smooth",block:"start"})}
+  };
+});
 
 let savedToken="";
 try{savedToken=localStorage.getItem(tokenKey)||""}catch(e){}
@@ -381,6 +485,10 @@ $("uploadForm").onsubmit=async e=>{
     if(added.length){
       added.forEach(path=>gallery.push({path,title:path.split("/").pop().replace(/\.[^.]+$/,""),category:place}));
       renderExisting();renderPlaces();renderCoverGrid();renderPlaceOrder();
+      const current=orderedPathsForPlace(place);
+      albumOrders[place]=current;
+      await saveList("place-photo-order.json",albumOrders,"Append new photographs to album order");
+      renderAlbumOrder();
       await triggerDeploy();
     }
     log.push("Finished. Publishing the site.");
@@ -400,6 +508,18 @@ $("saveCover").onclick=async()=>{
     await triggerDeploy();
     $("coverStatus").textContent="Place cover saved.";
   }catch(err){$("coverStatus").textContent=err.message}
+};
+
+$("saveAlbumOrder").onclick=async()=>{
+  if(!$("token").value){$("albumOrderStatus").textContent="Enter your GitHub token first.";return}
+  const place=$("albumOrderPlace").value;
+  if(!place){$("albumOrderStatus").textContent="Choose a place first.";return}
+  albumOrders[place]=orderedPathsForPlace(place);
+  try{
+    await saveList("place-photo-order.json",albumOrders,"Update album photo order");
+    await triggerDeploy();
+    $("albumOrderStatus").textContent="Album order saved and publishing.";
+  }catch(err){$("albumOrderStatus").textContent=err.message}
 };
 
 $("savePlaceOrder").onclick=async()=>{
@@ -501,6 +621,8 @@ $("deleteSelected").onclick=async()=>{
     await saveList("pride.json",pride,"Clean Pride collection");
     Object.keys(placeCovers).forEach(place=>{if(gone.has(placeCovers[place]))delete placeCovers[place]});
     await saveList("place-covers.json",placeCovers,"Clean place covers");
+    Object.keys(albumOrders).forEach(place=>{albumOrders[place]=albumOrders[place].filter(path=>!gone.has(path))});
+    await saveList("place-photo-order.json",albumOrders,"Clean album photo order");
     await triggerDeploy();log.push("Publishing changes.");
   }catch(err){log.push("Cleanup failed: "+err.message)}
   $("manageStatus").textContent=log.join("\n");$("deleteSelected").disabled=false;
