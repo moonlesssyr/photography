@@ -104,6 +104,11 @@ pre{white-space:pre-wrap;font-size:12px}
 </label>
 <div class="notice"><strong id="featuredCount">0 selected</strong></div>
 </div>
+<div class="notice" style="margin:16px 0">
+<strong>Homepage preview</strong>
+<p class="muted" style="margin:4px 0 10px">These are the photographs currently shown on the homepage, in homepage order.</p>
+<div class="grid" id="homepagePreviewGrid"></div>
+</div>
 <div class="grid" id="featuredGrid"></div>
 <button id="saveFeatured">Save Selected Work</button>
 <pre id="featuredStatus"></pre>
@@ -547,6 +552,22 @@ function renderFeatured(){
   const shown=gallery.filter(p=>filter==="selected"?set.has(p.path):filter==="unselected"?!set.has(p.path):true);
   shown.forEach(p=>root.append(card(p,set.has(p.path),p.category)));
   if($("featuredCount"))$("featuredCount").textContent=featured.length+" selected";
+
+  const preview=$("homepagePreviewGrid");
+  if(preview){
+    preview.replaceChildren();
+    const byPath=new Map(gallery.map(p=>[p.path,p]));
+    featured.map(path=>byPath.get(path)).filter(Boolean).forEach((p,i)=>{
+      const el=document.createElement("div");el.className="card";
+      const img=document.createElement("img");img.src=imageUrl(p.path);img.alt=p.category||"Homepage photograph";img.loading="lazy";
+      const tag=document.createElement("span");tag.className="tag";tag.textContent=(i+1)+" · "+(p.category||"");
+      el.append(img,tag);preview.append(el);
+    });
+    if(!featured.length){
+      const empty=document.createElement("p");empty.className="muted";empty.textContent="No homepage photographs selected yet.";
+      preview.append(empty);
+    }
+  }
 }
 function renderStoryGrid(){
   $("storyGrid").replaceChildren();
