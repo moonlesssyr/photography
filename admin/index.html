@@ -98,14 +98,9 @@ pre{white-space:pre-wrap;font-size:12px}
 <details class="subsection" open>
 <summary>Top 3 photographs</summary><div class="subsection-body">
 <h2>Homepage hero</h2>
-<p class="muted">These are the three large photographs at the top of the homepage.</p>
+<p class="muted">Choose 3 photographs from Selected Work for the large images at the top of the homepage.</p>
 <div class="grid" id="currentHeroPreviewGrid"></div>
-<div class="toolbar" style="margin-top:14px">
-<label>Choose from place
-<select id="heroPlaceFilter"><option value="">All places</option></select>
-</label>
-<div class="notice"><strong id="heroSelectionCount">0 / 3 selected</strong></div>
-</div>
+<div class="notice" style="margin:14px 0"><strong id="heroSelectionCount">0 / 3 selected</strong></div>
 <div class="grid" id="heroSelectionGrid"></div>
 <button id="saveHeroSelection" type="button">Save top 3 photographs</button>
 <pre id="heroSelectionStatus"></pre>
@@ -369,7 +364,6 @@ function renderPlaces(){
   $("albumOrderPlace").innerHTML='<option value="">Choose a place</option>';
   $("notePlace").innerHTML='<option value="">Choose a place</option>';
   $("photoNotePlace").innerHTML='<option value="">Choose a place</option>';
-  if($("heroPlaceFilter"))$("heroPlaceFilter").innerHTML='<option value="">All places</option>';
   if($("featuredPlaceFilter"))$("featuredPlaceFilter").innerHTML='<option value="">All places</option>';
   places.forEach(place=>{
     const o=document.createElement("option");o.value=place;$("placeList").append(o);
@@ -378,7 +372,6 @@ function renderPlaces(){
     const ao=document.createElement("option");ao.value=place;ao.textContent=place;$("albumOrderPlace").append(ao);
     const np=document.createElement("option");np.value=place;np.textContent=place;$("notePlace").append(np);
     const pn=document.createElement("option");pn.value=place;pn.textContent=place;$("photoNotePlace").append(pn);
-    if($("heroPlaceFilter")){const hp=document.createElement("option");hp.value=place;hp.textContent=place;$("heroPlaceFilter").append(hp)}
     if($("featuredPlaceFilter")){const fp=document.createElement("option");fp.value=place;fp.textContent=place;$("featuredPlaceFilter").append(fp)}
   });
 }
@@ -594,9 +587,9 @@ function renderHeroSelection(){
     current.append(empty);
   }
 
-  const place=$("heroPlaceFilter")?.value||"";
   const selected=new Set(homepageHero);
-  gallery.filter(p=>!place||p.category===place).forEach(p=>{
+  const featuredSet=new Set(featured);
+  featured.map(path=>byPath.get(path)).filter(Boolean).forEach(p=>{
     const el=card(p,selected.has(p.path),p.category);
     const input=el.querySelector("input");
     input.onchange=()=>{
@@ -640,8 +633,9 @@ function renderFeatured(){
         if(!featured.includes(p.path))featured.push(p.path);
       }else{
         featured=featured.filter(x=>x!==p.path);
+        homepageHero=homepageHero.filter(x=>x!==p.path);
       }
-      renderFeatured();
+      renderFeatured();renderHeroSelection();
     };
     root.append(el);
   });
@@ -660,7 +654,11 @@ function renderFeatured(){
     const remove=document.createElement("button");remove.type="button";remove.textContent="Remove";
     up.onclick=()=>{[featured[i-1],featured[i]]=[featured[i],featured[i-1]];renderFeatured()};
     down.onclick=()=>{[featured[i+1],featured[i]]=[featured[i],featured[i+1]];renderFeatured()};
-    remove.onclick=()=>{featured=featured.filter(x=>x!==p.path);renderFeatured()};
+    remove.onclick=()=>{
+      featured=featured.filter(x=>x!==p.path);
+      homepageHero=homepageHero.filter(x=>x!==p.path);
+      renderFeatured();renderHeroSelection();
+    };
     actions.append(up,down,remove);el.append(img,tag,actions);preview.append(el);
   });
   if(!featured.length){
@@ -731,7 +729,6 @@ $("applyAlbumSlider").onclick=()=>{
 $("photoNotePlace").onchange=renderPhotoNoteGrid;
 $("featuredFilter").onchange=renderFeatured;
 if($("featuredPlaceFilter"))$("featuredPlaceFilter").onchange=renderFeatured;
-if($("heroPlaceFilter"))$("heroPlaceFilter").onchange=renderHeroSelection;
 
 document.querySelectorAll("[data-open-section]").forEach(button=>{
   button.onclick=()=>{
@@ -954,6 +951,12 @@ $("saveContact").onclick=async()=>{
 $("saveHeroSelection").onclick=async()=>{
   if(!$("token").value){$("heroSelectionStatus").textContent="Enter your GitHub token first.";return}
   if(homepageHero.length!==3){$("heroSelectionStatus").textContent="Choose exactly 3 photographs.";return}
+  if(homepageHero.some(path=>!featured.includes(path))){
+    $("heroSelectionStatus").textContent="Hero photographs must be in Selected Work.";
+    homepageHero=homepageHero.filter(path=>featured.includes(path));
+    renderHeroSelection();
+    return
+  }
   try{
     await saveList("homepage-hero.json",homepageHero,"Update homepage hero");
     await triggerDeploy();
