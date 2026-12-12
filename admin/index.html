@@ -12,6 +12,13 @@ input[type=password],input[type=text]{width:100%}button{cursor:pointer}.check{di
 #featuredGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;margin:18px 0}
 .card{position:relative;background:#ddd;aspect-ratio:1;overflow:hidden}.card img{width:100%;height:100%;object-fit:cover}
 .card input{position:absolute;top:8px;left:8px;width:22px;height:22px}
+#uploadPreview{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px;margin:14px 0 22px}
+.upload-item{position:relative;background:#ddd;aspect-ratio:1;overflow:hidden;border:2px solid transparent}
+.upload-item img{width:100%;height:100%;object-fit:cover;display:block}
+.upload-badge{position:absolute;left:6px;right:6px;bottom:6px;padding:5px 7px;background:#111c;color:#fff;font-size:11px;text-align:center;border-radius:4px}
+.upload-item.uploaded{border-color:#4f8a5b}
+.upload-item.failed{border-color:#b14a4a}
+.upload-item.uploading{border-color:#b28b35}
 </style>
 </head>
 <body>
@@ -37,6 +44,7 @@ input[type=password],input[type=text]{width:100%}button{cursor:pointer}.check{di
 <label>Photos
 <input id="files" type="file" accept="image/jpeg,image/png,image/webp" multiple required>
 </label>
+<div id="uploadPreview"></div>
 <label>Upload quality
 <select id="qualityMode">
 <option value="high" selected>High quality — up to 4000 px, JPEG 95%</option>
@@ -111,37 +119,68 @@ async function triggerDeploy(){
   const content=enc(new Date().toISOString()+'\n');
   await put('deploy-trigger.txt',content,'Publish photography site',old?.sha);
 }
+
+let uploadItems=[];
+function setUploadState(index,state,label){
+  const item=uploadItems[index];
+  if(!item)return;
+  item.el.className='upload-item '+state;
+  item.badge.textContent=label;
+}
+$('files').onchange=()=>{
+  uploadItems.forEach(x=>URL.revokeObjectURL(x.url));
+  uploadItems=[];
+  $('uploadPreview').replaceChildren();
+  [...$('files').files].forEach((file,index)=>{
+    const el=document.createElement('div');el.className='upload-item pending';
+    const img=document.createElement('img');
+    const badge=document.createElement('div');badge.className='upload-badge';badge.textContent='Pending';
+    const url=URL.createObjectURL(file);img.src=url;img.alt=file.name;
+    el.append(img,badge);$('uploadPreview').append(el);
+    uploadItems.push({file,el,badge,url,index});
+  });
+};
+
 $('uploadForm').onsubmit=async e=>{
   e.preventDefault();if(!$('token').value){$('status').textContent='Enter your GitHub token first.';return}
   $('submit').disabled=true;const log=[],added=[];const place=safePlace($('place').value);
   try{
-    for(const f of $('files').files){
-      const mode=$('qualityMode').value;
-      const base=f.name.replace(/\.[^.]+$/,'').replace(/[^a-zA-Z0-9_-]/g,'-')||'photo';
-      let data,path;
-      if(mode==='original'){
-        data=await new Promise((resolve,reject)=>{
-          const reader=new FileReader();
-          reader.onload=()=>resolve(String(reader.result).split(',')[1]);
-          reader.onerror=()=>reject(Error('Could not read '+f.name));
-          reader.readAsDataURL(f);
-        });
-        const ext=(f.name.match(/\.[^.]+$/)?.[0]||'.jpg').toLowerCase();
-        path='photos/'+place+'/'+base+'-'+crypto.randomUUID().slice(0,8)+ext;
-      }else{
-        const bitmap=await createImageBitmap(f);
-        const scale=Math.min(1,4000/Math.max(bitmap.width,bitmap.height));
-        const canvas=document.createElement('canvas');
-        canvas.width=Math.max(1,Math.round(bitmap.width*scale));
-        canvas.height=Math.max(1,Math.round(bitmap.height*scale));
-        canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);
-        bitmap.close();
-        data=canvas.toDataURL('image/jpeg',.95).split(',')[1];
-        path='photos/'+place+'/'+base+'-'+crypto.randomUUID().slice(0,8)+'.jpg';
+    const files=[...$('files').files];
+    for(let i=0;i<files.length;i++){
+      const f=files[i];
+      setUploadState(i,'uploading','Uploading…');
+      try{
+        const mode=$('qualityMode').value;
+        const base=f.name.replace(/\.[^.]+$/,'').replace(/[^a-zA-Z0-9_-]/g,'-')||'photo';
+        let data,path;
+        if(mode==='original'){
+          data=await new Promise((resolve,reject)=>{
+            const reader=new FileReader();
+            reader.onload=()=>resolve(String(reader.result).split(',')[1]);
+            reader.onerror=()=>reject(Error('Could not read '+f.name));
+            reader.readAsDataURL(f);
+          });
+          const ext=(f.name.match(/\.[^.]+$/)?.[0]||'.jpg').toLowerCase();
+          path='photos/'+place+'/'+base+'-'+crypto.randomUUID().slice(0,8)+ext;
+        }else{
+          const bitmap=await createImageBitmap(f);
+          const scale=Math.min(1,4000/Math.max(bitmap.width,bitmap.height));
+          const canvas=document.createElement('canvas');
+          canvas.width=Math.max(1,Math.round(bitmap.width*scale));
+          canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+          canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);
+          bitmap.close();
+          data=canvas.toDataURL('image/jpeg',.95).split(',')[1];
+          path='photos/'+place+'/'+base+'-'+crypto.randomUUID().slice(0,8)+'.jpg';
+        }
+        await put(path,data,'Add photograph from '+place);
+        added.push(path);
+        setUploadState(i,'uploaded','Uploaded ✓');
+        log.push('Uploaded '+f.name+' ('+(mode==='original'?'original':'high quality')+')');
+      }catch(err){
+        setUploadState(i,'failed','Failed — not uploaded');
+        log.push('Failed '+f.name+': '+err.message);
       }
-      await put(path,data,'Add photograph from '+place);
-      added.push(path);
-      log.push('Uploaded '+f.name+' ('+(mode==='original'?'original':'high quality')+')');
       $('status').textContent=log.join('\n');
     }
     if($('featureNew').checked&&added.length){
