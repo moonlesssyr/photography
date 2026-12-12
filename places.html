@@ -4,58 +4,66 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Places — Moonless Photography</title>
 <meta name="description" content="Photography by Moonless, organized by place.">
-<meta name="theme-color" content="#f8f7f3">
+<meta name="theme-color" content="#f5f3ee">
 <link rel="canonical" href="https://moonlesssyr.github.io/photography/places.html">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="site.css"><script src="site.js" defer></script>
 </head>
 <body>
-<header class="site-header"><a class="brand" href="./">Moonless</a>
-<div class="nav-wrap"><nav class="site-nav">
+<header class="site-header">
+<a class="brand" href="./">Moonless</a>
+<div class="nav-wrap">
+<nav class="site-nav" aria-label="Primary">
 <a href="./" data-i18n="nav.work">Work</a>
 <a href="places.html" aria-current="page" data-i18n="nav.places">Places</a>
 <a href="stories.html" data-stories-link hidden data-i18n="nav.stories">Stories</a>
 <a href="about.html" data-i18n="nav.about">About</a>
 <a href="collaborate.html" class="nav-secondary" data-i18n="nav.collaborate">Collaborate</a>
 </nav>
-<div class="language-switch"><button data-lang="en" aria-pressed="true">EN</button><span>/</span><button data-lang="zh" aria-pressed="false">中</button></div></div>
+<div class="language-switch"><button type="button" data-lang="en" aria-pressed="true">EN</button><span>/</span><button type="button" data-lang="zh" aria-pressed="false">中</button></div>
+</div>
 </header>
-
 <main>
-<section class="index-intro">
+<section class="page-hero">
+<div class="eyebrow" data-i18n="nav.places">Places</div>
 <h1 data-i18n="places.title">Places.</h1>
 <p data-i18n="places.kicker">An archive of places lived in, passed through, and remembered.</p>
 </section>
-<section class="place-list" id="placeGrid"></section>
+<section class="place-projects" id="placeGrid"></section>
 <p class="empty" id="status"></p>
 </main>
-
-<footer class="site-footer"><span data-i18n="footer.rights">© Moonless. All photographs reserved.</span><a href="collaborate.html" class="nav-secondary" data-i18n="nav.collaborate">Collaborate</a></footer>
-
+<footer class="site-footer">
+<span data-i18n="footer.rights">© Moonless. All photographs reserved.</span>
+<a href="collaborate.html" class="footer-link" data-i18n="nav.collaborate">Collaborate</a>
+</footer>
 <script>
 window.addEventListener("DOMContentLoaded",async()=>{
   PhotoSite.toggleStoriesLinks();PhotoSite.initLanguage();
   const root=document.getElementById("placeGrid"),status=document.getElementById("status");
   let photos=[],translations={},covers={};
-  const zh=()=>document.documentElement.lang.startsWith("zh");
+  const isZh=()=>document.documentElement.lang.startsWith("zh");
   function render(){
     root.replaceChildren();
     const groups=new Map();
-    photos.forEach(p=>{if(!groups.has(p.category))groups.set(p.category,[]);groups.get(p.category).push(p)});
+    photos.forEach(p=>{
+      if(!groups.has(p.category))groups.set(p.category,[]);
+      groups.get(p.category).push(p);
+    });
     [...groups.entries()].sort((a,b)=>a[0].localeCompare(b[0])).forEach(([name,items],i)=>{
       const a=document.createElement("a");
-      a.className="place-list-row";
+      a.className="place-project";
       a.href="place.html?place="+encodeURIComponent(name);
-      const coverPath=covers[name];
-      const cover=items.find(p=>p.path===coverPath)||items[0];
-      const meta=document.createElement("div");meta.className="place-list-meta";
-      const n=document.createElement("span");n.className="place-list-number";n.textContent=String(i+1).padStart(2,"0");
-      const title=document.createElement("h2");title.textContent=zh()?(translations[name]||name):name;
-      const count=document.createElement("span");count.className="place-list-count";count.textContent=items.length+" photos";
-      meta.append(n,title,count);
-      const thumb=document.createElement("div");thumb.className="place-list-thumb";
+      const cover=items.find(p=>p.path===covers[name])||items[0];
+      const frame=document.createElement("div");frame.className="place-cover";
       const img=document.createElement("img");img.src=PhotoSite.src(cover);img.alt=name;img.loading="lazy";
-      thumb.append(img);a.append(meta,thumb);root.append(a);
+      frame.append(img);
+      const meta=document.createElement("div");meta.className="place-project-meta";
+      const left=document.createElement("div");
+      const num=document.createElement("span");num.className="project-number";num.textContent=String(i+1).padStart(2,"0");
+      const title=document.createElement("h2");title.textContent=isZh()?(translations[name]||name):name;
+      left.append(num,title);
+      const count=document.createElement("span");count.className="project-count";count.textContent=items.length+" photographs";
+      meta.append(left,count);a.append(frame,meta);root.append(a);
     });
   }
   try{
