@@ -71,10 +71,20 @@ pre{white-space:pre-wrap;font-size:12px}
 </form>
 <pre id="status"></pre>
 
-<h2>Homepage selection</h2>
-<p class="muted">Choose the photographs visitors see first.</p>
+<h2>Selected Work</h2>
+<p class="muted">Add or remove photographs from the public Selected Work. Unchecking a photo removes it from Selected Work only; the original photo stays in its place archive.</p>
+<div class="toolbar">
+<label>Show
+<select id="featuredFilter">
+<option value="all">All photographs</option>
+<option value="selected">Selected only</option>
+<option value="unselected">Not selected</option>
+</select>
+</label>
+<div class="notice"><strong id="featuredCount">0 selected</strong></div>
+</div>
 <div class="grid" id="featuredGrid"></div>
-<button id="saveFeatured">Save homepage selection</button>
+<button id="saveFeatured">Save Selected Work</button>
 <pre id="featuredStatus"></pre>
 
 <h2>Place covers</h2>
@@ -228,8 +238,11 @@ function renderCoverGrid(){
   gallery.filter(p=>p.category===place).forEach(p=>root.append(coverCard(p,placeCovers[place]===p.path)));
 }
 function renderFeatured(){
-  const set=new Set(featured);$("featuredGrid").replaceChildren();
-  gallery.forEach(p=>$("featuredGrid").append(card(p,set.has(p.path),p.category)));
+  const set=new Set(featured),filter=$("featuredFilter")?.value||"all",root=$("featuredGrid");
+  root.replaceChildren();
+  const shown=gallery.filter(p=>filter==="selected"?set.has(p.path):filter==="unselected"?!set.has(p.path):true);
+  shown.forEach(p=>root.append(card(p,set.has(p.path),p.category)));
+  if($("featuredCount"))$("featuredCount").textContent=featured.length+" selected";
 }
 function renderStoryGrid(){
   $("storyGrid").replaceChildren();
@@ -266,6 +279,7 @@ $("place").addEventListener("input",()=>{
 });
 $("managePlace").onchange=renderManage;
 $("coverPlace").onchange=renderCoverGrid;
+$("featuredFilter").onchange=renderFeatured;
 
 let savedToken="";
 try{savedToken=localStorage.getItem(tokenKey)||""}catch(e){}
@@ -422,9 +436,14 @@ $("saveContact").onclick=async()=>{
 $("saveFeatured").onclick=async()=>{
   if(!$("token").value){$("featuredStatus").textContent="Enter your GitHub token first.";return}
   try{
-    featured=[...document.querySelectorAll("#featuredGrid input:checked")].map(x=>x.value);
-    await saveList("featured.json",featured,"Update homepage selection");await triggerDeploy();
-    $("featuredStatus").textContent="Homepage selection saved and publishing.";
+    const visible=[...document.querySelectorAll("#featuredGrid input")];
+    const visiblePaths=new Set(visible.map(x=>x.value));
+    const keep=featured.filter(path=>!visiblePaths.has(path));
+    const chosen=visible.filter(x=>x.checked).map(x=>x.value);
+    featured=[...new Set([...keep,...chosen])];
+    await saveList("featured.json",featured,"Update Selected Work");await triggerDeploy();
+    $("featuredStatus").textContent="Selected Work saved and publishing.";
+    renderFeatured();
   }catch(err){$("featuredStatus").textContent=err.message}
 };
 
