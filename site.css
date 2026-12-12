@@ -417,3 +417,37 @@ button{font:inherit}
 @media(prefers-reduced-motion:reduce){
   *{scroll-behavior:auto!important;transition:none!important}
 }
+/* Dedicated place gallery: compact photographic contact sheet */
+.place-photo-grid{
+  max-width:1180px;
+  margin:auto;
+  padding:0 32px 120px;
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:14px;
+  align-items:start;
+}
+.place-photo-item{
+  margin:0;
+  cursor:zoom-in;
+  background:var(--soft);
+}
+.place-photo-item img{
+  width:100%;
+  height:auto;
+  max-height:430px;
+  object-fit:contain;
+  transition:opacity .2s ease;
+}
+.place-photo-item:hover img{opacity:.92}
+@media(max-width:900px){
+  .place-photo-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:700px){
+  .place-photo-grid{
+    padding:0 16px 80px;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:7px;
+  }
+  .place-photo-item img{max-height:320px}
+}
