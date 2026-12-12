@@ -72,6 +72,15 @@ pre{white-space:pre-wrap;font-size:12px}
 <button id="saveFeatured">Save homepage selection</button>
 <pre id="featuredStatus"></pre>
 
+<h2>Place covers</h2>
+<p class="muted">Choose one cover photograph for each place. If you do not choose one, the first photograph is used.</p>
+<label>Place
+<select id="coverPlace"><option value="">Choose a place</option></select>
+</label>
+<div class="grid" id="coverGrid"></div>
+<button id="saveCover" type="button">Save place cover</button>
+<pre id="coverStatus"></pre>
+
 <h2>Stories / projects</h2>
 <p class="muted">Create a photo essay or project from existing photographs. You can also add one YouTube or Vimeo URL.</p>
 <label>Title<input id="storyTitle" type="text" placeholder="e.g. Winter in Shanxi"></label>
@@ -108,7 +117,7 @@ const $=id=>document.getElementById(id);
 const owner="moonlesssyr",repo="photography",branch="main";
 const api="https://api.github.com/repos/"+owner+"/"+repo+"/contents/";
 const tokenKey="yanruPhotographyGitHubToken";
-let gallery=[],featured=[],iphone=[],pride=[],stories=[],contact={},placeTranslations={},uploadItems=[];
+let gallery=[],featured=[],iphone=[],pride=[],stories=[],contact={},placeTranslations={},placeCovers={},uploadItems=[];
 
 const headers=()=>({Authorization:"Bearer "+$("token").value,Accept:"application/vnd.github+json","Content-Type":"application/json"});
 const enc=s=>btoa(unescape(encodeURIComponent(s)));
@@ -144,16 +153,17 @@ async function saveList(name,list,message){
 }
 async function loadData(){
   const stamp=Date.now();
-  [gallery,featured,iphone,pride,stories,contact,placeTranslations]=await Promise.all([
+  [gallery,featured,iphone,pride,stories,contact,placeTranslations,placeCovers]=await Promise.all([
     fetch("../gallery.json?v="+stamp).then(r=>r.json()),
     fetch("../featured.json?v="+stamp).then(r=>r.ok?r.json():[]).catch(()=>[]),
     fetch("../iphone.json?v="+stamp).then(r=>r.ok?r.json():[]).catch(()=>[]),
     fetch("../pride.json?v="+stamp).then(r=>r.ok?r.json():[]).catch(()=>[]),
     fetch("../stories.json?v="+stamp).then(r=>r.ok?r.json():[]).catch(()=>[]),
     fetch("../contact.json?v="+stamp).then(r=>r.ok?r.json():{}).catch(()=>({})),
-    fetch("../place-translations.json?v="+stamp).then(r=>r.ok?r.json():{}).catch(()=>({}))
+    fetch("../place-translations.json?v="+stamp).then(r=>r.ok?r.json():{}).catch(()=>({})),
+    fetch("../place-covers.json?v="+stamp).then(r=>r.ok?r.json():{}).catch(()=>({}))
   ]);
-  renderPlaces();renderFeatured();renderManage();renderStoryGrid();renderStoryList();renderContact();
+  renderPlaces();renderFeatured();renderManage();renderStoryGrid();renderStoryList();renderContact();renderCoverGrid();
   fetch("../site-stats.json?v="+stamp).then(r=>r.json()).then(s=>{
     $("siteStats").textContent=s.photographs+" photographs · "+s.places+" places";
   }).catch(()=>{$("siteStats").textContent="Site statistics will appear after the next publish."});
@@ -162,9 +172,11 @@ function renderPlaces(){
   const places=[...new Set(gallery.map(p=>p.category))].sort();
   $("placeList").replaceChildren();
   $("managePlace").innerHTML='<option value="">All places</option>';
+  $("coverPlace").innerHTML='<option value="">Choose a place</option>';
   places.forEach(place=>{
     const o=document.createElement("option");o.value=place;$("placeList").append(o);
     const m=document.createElement("option");m.value=place;m.textContent=place;$("managePlace").append(m);
+    const c=document.createElement("option");c.value=place;c.textContent=place;$("coverPlace").append(c);
   });
 }
 function card(p,checked=false,label="",manage=false){
@@ -174,6 +186,17 @@ function card(p,checked=false,label="",manage=false){
   el.append(img,c);
   if(label){const t=document.createElement("span");t.className="tag";t.textContent=label;el.append(t)}
   return el;
+}
+function coverCard(p,checked=false){
+  const el=document.createElement("label");el.className="card";
+  const img=document.createElement("img");img.src=imageUrl(p.path);img.alt=p.category;img.loading="lazy";
+  const c=document.createElement("input");c.type="radio";c.name="placeCover";c.value=p.path;c.checked=checked;
+  el.append(img,c);return el;
+}
+function renderCoverGrid(){
+  const place=$("coverPlace").value,root=$("coverGrid");root.replaceChildren();
+  if(!place)return;
+  gallery.filter(p=>p.category===place).forEach(p=>root.append(coverCard(p,placeCovers[place]===p.path)));
 }
 function renderFeatured(){
   const set=new Set(featured);$("featuredGrid").replaceChildren();
@@ -209,6 +232,7 @@ function renderManage(){
   gallery.filter(p=>!place||p.category===place).forEach(p=>$("manageGrid").append(card(p,false,p.category,true)));
 }
 $("managePlace").onchange=renderManage;
+$("coverPlace").onchange=renderCoverGrid;
 
 let savedToken="";
 try{savedToken=localStorage.getItem(tokenKey)||""}catch(e){}
@@ -279,6 +303,20 @@ $("uploadForm").onsubmit=async e=>{
     log.push("Finished. Publishing the site.");
   }catch(err){log.push("Publish step failed: "+err.message)}
   $("status").textContent=log.join("\n");$("submit").disabled=false;
+};
+
+$("saveCover").onclick=async()=>{
+  if(!$("token").value){$("coverStatus").textContent="Enter your GitHub token first.";return}
+  const place=$("coverPlace").value;
+  if(!place){$("coverStatus").textContent="Choose a place first.";return}
+  const chosen=document.querySelector('#coverGrid input[name="placeCover"]:checked');
+  if(!chosen){$("coverStatus").textContent="Choose a cover photograph.";return}
+  placeCovers[place]=chosen.value;
+  try{
+    await saveList("place-covers.json",placeCovers,"Update place cover");
+    await triggerDeploy();
+    $("coverStatus").textContent="Place cover saved.";
+  }catch(err){$("coverStatus").textContent=err.message}
 };
 
 $("saveStory").onclick=async()=>{
@@ -364,6 +402,8 @@ $("deleteSelected").onclick=async()=>{
     await saveList("featured.json",featured,"Clean homepage selection");
     await saveList("iphone.json",iphone,"Clean iPhone collection");
     await saveList("pride.json",pride,"Clean Pride collection");
+    Object.keys(placeCovers).forEach(place=>{if(gone.has(placeCovers[place]))delete placeCovers[place]});
+    await saveList("place-covers.json",placeCovers,"Clean place covers");
     await triggerDeploy();log.push("Publishing changes.");
   }catch(err){log.push("Cleanup failed: "+err.message)}
   $("manageStatus").textContent=log.join("\n");$("deleteSelected").disabled=false;
