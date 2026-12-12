@@ -60,8 +60,9 @@ window.addEventListener("DOMContentLoaded",async()=>{
   const viewer=PhotoSite.createViewer();
   let items=[],translations={};
   try{
-    const [photos,t,orders,notes,photoNotes,phone,pride]=await Promise.all([
-      fetch("gallery.json?v="+Date.now()).then(r=>r.json()),
+    const photos=await fetch("gallery.json?v="+Date.now())
+      .then(r=>{if(!r.ok)throw Error("gallery.json "+r.status);return r.json()});
+    const [t,orders,notes,photoNotes,phone,pride]=await Promise.all([
       fetch("place-translations.json?v="+Date.now()).then(r=>r.ok?r.json():{}).catch(()=>({})),
       fetch("place-photo-order.json?v="+Date.now()).then(r=>r.ok?r.json():{}).catch(()=>({})),
       fetch("place-notes.json?v="+Date.now()).then(r=>r.ok?r.json():{}).catch(()=>({})),
@@ -144,7 +145,12 @@ window.addEventListener("DOMContentLoaded",async()=>{
     });
     updateText();
     window.addEventListener("moonless-language-changed",()=>location.reload());
-  }catch(e){location.href="places.html?v=places-20261212-4"}
+  }catch(e){
+    console.error(e);
+    document.getElementById("placeTitle").textContent=name||"Place";
+    document.getElementById("placeCount").textContent="Could not load photographs";
+    root.innerHTML='<p class="empty">This album could not load. Please reload the page.</p>';
+  }
 });
 </script>
 </body></html>
