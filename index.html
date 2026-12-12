@@ -76,9 +76,13 @@ window.addEventListener("DOMContentLoaded",async()=>{
       fetch("featured.json?v="+Date.now()).then(r=>r.ok?r.json():[]).catch(()=>[])
     ]);
     const byPath=new Map(photos.map(p=>[p.path,p]));
-    let items=featured.map(path=>byPath.get(path)).filter(Boolean);
-    if(!items.length)items=photos.slice(0,12);
-    if(!items.length){status.textContent="No selected photographs yet.";return}
+    const items=featured.map(path=>byPath.get(path)).filter(Boolean);
+    if(!items.length){
+      hero.replaceChildren();
+      gallery.replaceChildren();
+      status.textContent="No selected photographs yet.";
+      return
+    }
     viewer.setItems(items);
 
     items.slice(0,3).forEach((p,i)=>{
