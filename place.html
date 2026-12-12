@@ -3,66 +3,75 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Place — Moonless Photography</title>
-<meta name="theme-color" content="#f8f7f3">
+<meta name="theme-color" content="#f5f3ee">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="site.css"><script src="site.js" defer></script>
 </head>
-<body class="stage-body">
-<header class="site-header stage-header"><a class="brand" href="./">Moonless</a>
-<div class="nav-wrap"><nav class="site-nav">
+<body>
+<header class="site-header">
+<a class="brand" href="./">Moonless</a>
+<div class="nav-wrap">
+<nav class="site-nav" aria-label="Primary">
 <a href="./" data-i18n="nav.work">Work</a>
 <a href="places.html" aria-current="page" data-i18n="nav.places">Places</a>
 <a href="stories.html" data-stories-link hidden data-i18n="nav.stories">Stories</a>
 <a href="about.html" data-i18n="nav.about">About</a>
+<a href="collaborate.html" class="nav-secondary" data-i18n="nav.collaborate">Collaborate</a>
 </nav>
-<div class="language-switch"><button data-lang="en" aria-pressed="true">EN</button><span>/</span><button data-lang="zh" aria-pressed="false">中</button></div></div>
+<div class="language-switch"><button type="button" data-lang="en" aria-pressed="true">EN</button><span>/</span><button type="button" data-lang="zh" aria-pressed="false">中</button></div>
+</div>
 </header>
-
-<main class="place-stage">
-<div class="place-stage-head">
-<a href="places.html">← <span data-i18n="nav.places">Places</span></a>
+<main>
+<section class="place-title-block">
+<a class="back-link" href="places.html">← <span data-i18n="nav.places">Places</span></a>
+<div>
+<div class="eyebrow" id="placeCount"></div>
 <h1 id="placeTitle"></h1>
-<span id="placeCount"></span>
 </div>
-<div class="stage-view place-stage-view">
-<button class="stage-arrow stage-prev" id="prev">←</button>
-<figure class="stage-photo"><img id="stageImage" alt=""></figure>
-<button class="stage-arrow stage-next" id="next">→</button>
-</div>
-<div class="stage-meta"><span id="counter"></span><span id="placeLabel"></span></div>
+</section>
+<section class="photo-columns place-gallery" id="placeGallery"></section>
 </main>
-
+<footer class="site-footer">
+<span data-i18n="footer.rights">© Moonless. All photographs reserved.</span>
+<a href="collaborate.html" class="footer-link" data-i18n="nav.collaborate">Collaborate</a>
+</footer>
+<dialog class="lightbox" id="viewer" aria-label="Photo viewer">
+<div class="lightbox-inner">
+<div class="lightbox-controls">
+<button data-viewer-prev data-i18n="viewer.prev">← Previous</button>
+<button data-viewer-close data-i18n="viewer.close">Close</button>
+<button data-viewer-next data-i18n="viewer.next">Next →</button>
+</div>
+<img data-viewer-image alt="">
+</div>
+</dialog>
 <script>
 window.addEventListener("DOMContentLoaded",async()=>{
   PhotoSite.toggleStoriesLinks();PhotoSite.initLanguage();
   const name=new URLSearchParams(location.search).get("place")||"";
-  let photos=[],translations={},current=0,startX=null;
+  const root=document.getElementById("placeGallery");
+  const viewer=PhotoSite.createViewer();
+  let items=[],translations={};
   try{
-    [photos,translations]=await Promise.all([
+    const [photos,t]=await Promise.all([
       fetch("gallery.json?v="+Date.now()).then(r=>r.json()),
       fetch("place-translations.json?v="+Date.now()).then(r=>r.ok?r.json():{}).catch(()=>({}))
     ]);
-    photos=photos.filter(p=>p.category===name);
-    if(!photos.length){location.href="places.html";return}
-    const title=document.getElementById("placeTitle");
-    const label=document.getElementById("placeLabel");
+    translations=t;items=photos.filter(p=>p.category===name);
+    if(!items.length){location.href="places.html";return}
+    viewer.setItems(items);
     function localName(){return document.documentElement.lang.startsWith("zh")?(translations[name]||name):name}
-    function updateText(){title.textContent=localName();label.textContent=localName();document.title=localName()+" — Moonless Photography"}
-    function show(i){
-      current=(i+photos.length)%photos.length;
-      const p=photos[current],im=document.getElementById("stageImage");
-      im.src=PhotoSite.src(p);im.alt=localName();
-      document.getElementById("counter").textContent=String(current+1).padStart(2,"0")+" / "+String(photos.length).padStart(2,"0");
+    function updateText(){
+      document.getElementById("placeTitle").textContent=localName();
+      document.getElementById("placeCount").textContent=items.length+" photographs";
+      document.title=localName()+" — Moonless Photography";
     }
-    document.getElementById("placeCount").textContent=photos.length+" photographs";
-    document.getElementById("prev").onclick=()=>show(current-1);
-    document.getElementById("next").onclick=()=>show(current+1);
-    document.addEventListener("keydown",e=>{if(e.key==="ArrowLeft")show(current-1);if(e.key==="ArrowRight")show(current+1)});
-    const view=document.querySelector(".stage-view");
-    view.addEventListener("touchstart",e=>startX=e.changedTouches[0].clientX,{passive:true});
-    view.addEventListener("touchend",e=>{if(startX===null)return;const dx=e.changedTouches[0].clientX-startX;if(Math.abs(dx)>45)show(dx>0?current-1:current+1);startX=null},{passive:true});
-    window.addEventListener("moonless-language-changed",()=>{updateText();show(current)});
-    updateText();show(0);
+    items.forEach((p,i)=>{
+      const f=PhotoSite.photoFigure(p,viewer.open,i,localName());
+      f.className="photo-column-item";root.append(f);
+    });
+    updateText();
+    window.addEventListener("moonless-language-changed",updateText);
   }catch(e){location.href="places.html"}
 });
 </script>
