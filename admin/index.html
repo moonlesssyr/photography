@@ -64,6 +64,25 @@ pre{white-space:pre-wrap;font-size:12px}
 <button id="saveFeatured">Save homepage selection</button>
 <pre id="featuredStatus"></pre>
 
+<h2>Stories / projects</h2>
+<p class="muted">Create a photo essay or project from existing photographs. You can also add one YouTube or Vimeo URL.</p>
+<label>Title<input id="storyTitle" type="text" placeholder="e.g. Winter in Shanxi"></label>
+<div class="row"><label style="flex:1">Year<input id="storyYear" type="text" placeholder="2026"></label><label style="flex:1">Place<input id="storyPlace" type="text" placeholder="Shanxi, China"></label></div>
+<label>Short introduction<input id="storyDescription" type="text" placeholder="A short description of the project"></label>
+<label>Optional video URL<input id="storyVideo" type="text" placeholder="YouTube or Vimeo URL"></label>
+<p class="muted">Choose photographs for the story:</p>
+<div class="grid" id="storyGrid"></div>
+<button id="saveStory" type="button">Publish new story</button>
+<pre id="storyStatus"></pre>
+<div id="storyList"></div>
+
+<h2>Public contact</h2>
+<p class="muted">Optional. Use a dedicated photography email or a public social profile, not a private address.</p>
+<label>Button label<input id="contactLabel" type="text" placeholder="Instagram / Xiaohongshu / Email me"></label>
+<label>Public link<input id="contactUrl" type="text" placeholder="https://... or mailto:..."></label>
+<button id="saveContact" type="button">Save public contact</button>
+<pre id="contactStatus"></pre>
+
 <h2>Manage photographs</h2>
 <div class="toolbar">
 <label>Filter by place
@@ -80,7 +99,7 @@ const $=id=>document.getElementById(id);
 const owner="moonlesssyr",repo="photography",branch="main";
 const api="https://api.github.com/repos/"+owner+"/"+repo+"/contents/";
 const tokenKey="yanruPhotographyGitHubToken";
-let gallery=[],featured=[],iphone=[],uploadItems=[];
+let gallery=[],featured=[],iphone=[],stories=[],contact={},uploadItems=[];
 
 const headers=()=>({Authorization:"Bearer "+$("token").value,Accept:"application/vnd.github+json","Content-Type":"application/json"});
 const enc=s=>btoa(unescape(encodeURIComponent(s)));
@@ -116,12 +135,14 @@ async function saveList(name,list,message){
 }
 async function loadData(){
   const stamp=Date.now();
-  [gallery,featured,iphone]=await Promise.all([
+  [gallery,featured,iphone,stories,contact]=await Promise.all([
     fetch("../gallery.json?v="+stamp).then(r=>r.json()),
     fetch("../featured.json?v="+stamp).then(r=>r.ok?r.json():[]).catch(()=>[]),
-    fetch("../iphone.json?v="+stamp).then(r=>r.ok?r.json():[]).catch(()=>[])
+    fetch("../iphone.json?v="+stamp).then(r=>r.ok?r.json():[]).catch(()=>[]),
+    fetch("../stories.json?v="+stamp).then(r=>r.ok?r.json():[]).catch(()=>[]),
+    fetch("../contact.json?v="+stamp).then(r=>r.ok?r.json():{}).catch(()=>({}))
   ]);
-  renderPlaces();renderFeatured();renderManage();
+  renderPlaces();renderFeatured();renderManage();renderStoryGrid();renderStoryList();renderContact();
 }
 function renderPlaces(){
   const places=[...new Set(gallery.map(p=>p.category))].sort();
@@ -143,6 +164,30 @@ function card(p,checked=false,label="",manage=false){
 function renderFeatured(){
   const set=new Set(featured);$("featuredGrid").replaceChildren();
   gallery.forEach(p=>$("featuredGrid").append(card(p,set.has(p.path),p.category)));
+}
+function renderStoryGrid(){
+  $("storyGrid").replaceChildren();
+  gallery.forEach(p=>$("storyGrid").append(card(p,false,p.category)));
+}
+function renderStoryList(){
+  const root=$("storyList");root.replaceChildren();
+  stories.forEach((s,i)=>{
+    const d=document.createElement("div");d.className="notice";d.style.margin="10px 0";
+    const title=document.createElement("strong");title.textContent=s.title;
+    const b=document.createElement("button");b.type="button";b.className="danger";b.style.marginLeft="12px";b.textContent="Delete";
+    b.onclick=async()=>{
+      if(!confirm("Delete story '"+s.title+"'?"))return;
+      stories.splice(i,1);
+      await saveList("stories.json",stories,"Delete story");
+      await triggerDeploy();
+      renderStoryList();
+    };
+    d.append(title,b);root.append(d);
+  });
+}
+function renderContact(){
+  $("contactLabel").value=contact.label||"";
+  $("contactUrl").value=contact.url||"";
 }
 function renderManage(){
   const place=$("managePlace").value;$("manageGrid").replaceChildren();
@@ -216,6 +261,58 @@ $("uploadForm").onsubmit=async e=>{
     log.push("Finished. Publishing the site.");
   }catch(err){log.push("Publish step failed: "+err.message)}
   $("status").textContent=log.join("\n");$("submit").disabled=false;
+};
+
+$("saveStory").onclick=async()=>{
+  if(!$("token").value){$("storyStatus").textContent="Enter your GitHub token first.";return}
+  const title=$("storyTitle").value.trim();
+  if(!title){$("storyStatus").textContent="Add a title.";return}
+  const selected=[...document.querySelectorAll("#storyGrid input:checked")].map(x=>x.value);
+  const video=$("storyVideo").value.trim();
+  let embed=null;
+  if(video){
+    try{
+      const u=new URL(video);
+      if(u.hostname.includes("youtube.com")){
+        const id=u.searchParams.get("v");
+        if(id)embed="https://www.youtube-nocookie.com/embed/"+id;
+      }else if(u.hostname==="youtu.be"){
+        embed="https://www.youtube-nocookie.com/embed/"+u.pathname.replace(/^\//,"");
+      }else if(u.hostname.includes("vimeo.com")){
+        const id=u.pathname.split("/").filter(Boolean).pop();
+        if(id)embed="https://player.vimeo.com/video/"+id;
+      }
+    }catch(e){}
+    if(!embed){$("storyStatus").textContent="Video URL must be from YouTube or Vimeo.";return}
+  }
+  const slug=title.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||("story-"+Date.now());
+  const media=selected.map(path=>({type:"image",path}));
+  if(embed)media.push({type:"embed",url:embed});
+  const story={
+    slug,title,
+    year:$("storyYear").value.trim(),
+    place:$("storyPlace").value.trim(),
+    description:$("storyDescription").value.trim(),
+    cover:selected[0]||"",
+    media
+  };
+  stories.push(story);
+  try{
+    await saveList("stories.json",stories,"Add story "+title);
+    await triggerDeploy();
+    $("storyStatus").textContent="Story saved and publishing.";
+    renderStoryList();
+  }catch(err){$("storyStatus").textContent=err.message}
+};
+
+$("saveContact").onclick=async()=>{
+  if(!$("token").value){$("contactStatus").textContent="Enter your GitHub token first.";return}
+  contact={label:$("contactLabel").value.trim(),url:$("contactUrl").value.trim()};
+  try{
+    await saveList("contact.json",contact,"Update public contact");
+    await triggerDeploy();
+    $("contactStatus").textContent="Public contact saved.";
+  }catch(err){$("contactStatus").textContent=err.message}
 };
 
 $("saveFeatured").onclick=async()=>{
