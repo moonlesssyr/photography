@@ -12,6 +12,7 @@
 <link rel="canonical" href="https://moonlesssyr.github.io/photography/about.html">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="site.css">
+<script src="site.js" defer></script>
 </head>
 <body>
 <a class="skip-link" href="#content">Skip to content</a>
@@ -20,6 +21,8 @@
 <nav class="site-nav" aria-label="Primary">
 <a href="./">Work</a>
 <a href="places.html">Places</a>
+<a href="stories.html" data-stories-link hidden>Stories</a>
+<a href="collaborate.html">Collaborate</a>
 <a href="about.html" aria-current="page">About</a>
 </nav>
 </header>
@@ -41,5 +44,6 @@
 </div>
 </main>
 <footer class="site-footer"><span>© Moonless. All photographs reserved.</span></footer>
+<script>window.addEventListener("DOMContentLoaded",()=>PhotoSite.toggleStoriesLinks());</script>
 </body>
 </html>
