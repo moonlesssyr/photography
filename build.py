@@ -34,7 +34,7 @@ Path("site-stats.json").write_text(
 stories_file = Path("stories.json")
 stories = json.loads(stories_file.read_text(encoding="utf-8")) if stories_file.exists() else []
 
-urls = ["", "places.html", "stories.html", "collaborate.html", "about.html"]
+urls = ["", "places.html", "place.html", "stories.html", "collaborate.html", "about.html"]
 urls.extend(
     "stories/%s.html" % story["slug"]
     for story in stories
