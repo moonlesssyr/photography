@@ -31,7 +31,15 @@ Path("site-stats.json").write_text(
     encoding="utf-8",
 )
 
+stories_file = Path("stories.json")
+stories = json.loads(stories_file.read_text(encoding="utf-8")) if stories_file.exists() else []
+
 urls = ["", "places.html", "stories.html", "collaborate.html", "about.html"]
+urls.extend(
+    "stories/%s.html" % story["slug"]
+    for story in stories
+    if story.get("slug")
+)
 sitemap = [
     '<?xml version="1.0" encoding="UTF-8"?>',
     '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
@@ -84,8 +92,6 @@ def story_page(story):
         media="".join(blocks),
     )
 
-stories_file = Path("stories.json")
-stories = json.loads(stories_file.read_text(encoding="utf-8")) if stories_file.exists() else []
 stories_dir = Path("stories")
 stories_dir.mkdir(exist_ok=True)
 for old in stories_dir.glob("*.html"):
