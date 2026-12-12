@@ -7,7 +7,10 @@
 <meta name="theme-color" content="#f5f3ee">
 <link rel="canonical" href="https://moonlesssyr.github.io/photography/places.html">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="site.css?v=places-20261212-4"><script src="site.js?v=collections-20261212-2" defer></script>
+<link rel="stylesheet" href="site.css?v=places-20261212-5">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="site.js?v=collections-20261212-2" defer></script>
 </head>
 <body>
 <header class="site-header">
@@ -28,6 +31,10 @@
 <div class="eyebrow" data-i18n="nav.places">Places</div>
 <h1 data-i18n="places.title">Places.</h1>
 <p data-i18n="places.kicker">An archive of places lived in, passed through, and remembered.</p>
+</section>
+<section class="places-map-wrap">
+<div class="eyebrow" data-i18n="places.map">Map</div>
+<div id="placesMap" class="places-map" aria-label="Map of photographed places"></div>
 </section>
 <section class="place-projects" id="placeGrid"></section>
 <p class="empty" id="status"></p>
@@ -81,7 +88,34 @@ window.addEventListener("DOMContentLoaded",async()=>{
       fetch("iphone.json?v="+Date.now()).then(r=>r.ok?r.json():[]).catch(()=>[]),
       fetch("pride.json?v="+Date.now()).then(r=>r.ok?r.json():[]).catch(()=>[])
     ]);
-    render();window.addEventListener("moonless-language-changed",render);
+    render();
+    const coords={
+      "SHANXI China":[36.2,112.3],
+      "Shanxi":[36.2,112.3],
+      "Norway":[61.0,8.0],
+      "Netherlands":[52.1,5.3],
+      "Czechia":[49.8,15.5],
+      "Hong Kong":[22.32,114.17],
+      "Amsterdam":[52.37,4.90],
+      "Switzerland":[46.8,8.2],
+      "Italy":[42.8,12.8]
+    };
+    if(window.L){
+      const map=L.map("placesMap",{scrollWheelZoom:false,attributionControl:true}).setView([35,15],2);
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{
+        maxZoom:18,
+        attribution:"&copy; OpenStreetMap contributors"
+      }).addTo(map);
+      const excluded=new Set([...phone,...pride]);
+      const visiblePlaces=[...new Set(photos.filter(p=>!excluded.has(p.path)).map(p=>p.category))];
+      visiblePlaces.forEach(name=>{
+        if(!coords[name])return;
+        const marker=L.marker(coords[name]).addTo(map);
+        marker.bindTooltip(isZh()?(translations[name]||name):name);
+        marker.on("click",()=>location.href="place.html?place="+encodeURIComponent(name));
+      });
+    }
+    window.addEventListener("moonless-language-changed",render);
   }catch(e){status.textContent="Archive could not load."}
 });
 </script>
