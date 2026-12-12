@@ -82,8 +82,8 @@ def story_page(story):
 <meta name="description" content="{desc}">
 <link rel="stylesheet" href="../site.css"><link rel="icon" href="../favicon.svg" type="image/svg+xml">
 </head><body>
-<header class="site-header"><a class="brand" href="../">Moonless / Photography</a>
-<nav class="site-nav"><a href="../">Work</a><a href="../places.html">Places</a><a href="../stories.html">Stories</a><a href="../collaborate.html">Collaborate</a><a href="../about.html">About</a></nav></header>
+<header class="site-header"><a class="brand" href="../">Moonless</a>
+<div class="nav-wrap"><nav class="site-nav"><a href="../">Work</a><a href="../places.html">Places</a><a href="../stories.html">Stories</a><a href="../about.html">About</a><a class="nav-secondary" href="../collaborate.html">Collaborate</a></nav></div></header>
 <main class="page-main"><div class="story-meta">{meta}</div><h1 class="page-title">{title}</h1>
 <p class="story-desc">{desc}</p><div class="story-media">{media}</div></main>
 <footer class="site-footer"><span>© Moonless. All photographs reserved.</span></footer></body></html>""".format(
