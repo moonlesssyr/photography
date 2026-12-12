@@ -242,3 +242,11 @@ a:focus-visible,button:focus-visible{outline:2px solid currentColor;outline-offs
 .language-switch button{border:0;background:transparent;color:var(--muted);padding:3px 4px;cursor:pointer}
 .language-switch button[aria-pressed="true"]{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
 @media(max-width:700px){.site-header{flex-wrap:wrap}.nav-wrap{width:100%;justify-content:space-between;gap:10px}.site-nav{flex-wrap:wrap;row-gap:8px}.nav-secondary{font-size:10px!important}}
+
+.opportunity-page .page-title{font-size:clamp(44px,6vw,82px);margin-bottom:34px}
+.opportunity-page .hero-copy{font-size:15px;max-width:620px}
+.opportunity-page .cta-grid{margin-top:42px}
+.opportunity-page .cta-card{padding:16px 0 22px}
+.opportunity-page .cta-card h2{font-size:21px}
+.opportunity-page .cta-card p{font-size:13px;line-height:1.6}
+.opportunity-page .detail-grid{margin-top:48px}
