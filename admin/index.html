@@ -90,35 +90,51 @@ pre{white-space:pre-wrap;font-size:12px}
 <pre id="status"></pre>
 </div></details>
 
-<details class="admin-section" id="portfolioSection">
-<summary>2. Portfolio</summary><div class="admin-body">
-<h2>Selected Work</h2>
-<p class="muted">Add or remove photographs from the public Selected Work. Unchecking a photo removes it from Selected Work only; the original photo stays in its place archive.</p>
+<details class="admin-section" id="portfolioSection" open>
+<summary>2. Homepage</summary><div class="admin-body">
+<h2>Homepage Manager</h2>
+<p class="muted">Manage only what appears on the public homepage.</p>
+
+<details class="subsection" open>
+<summary>Top 3 photographs</summary><div class="subsection-body">
+<h2>Homepage hero</h2>
+<p class="muted">These are the three large photographs at the top of the homepage.</p>
+<div class="grid" id="currentHeroPreviewGrid"></div>
+<div class="toolbar" style="margin-top:14px">
+<label>Choose from place
+<select id="heroPlaceFilter"><option value="">All places</option></select>
+</label>
+<div class="notice"><strong id="heroSelectionCount">0 / 3 selected</strong></div>
+</div>
+<div class="grid" id="heroSelectionGrid"></div>
+<button id="saveHeroSelection" type="button">Save top 3 photographs</button>
+<pre id="heroSelectionStatus"></pre>
+</div></details>
+
+<details class="subsection" open>
+<summary>Selected Work</summary><div class="subsection-body">
+<h2>Selected Work on homepage</h2>
+<p class="muted">This is the exact current order. Move or remove photographs here.</p>
+<div class="notice"><strong id="featuredCount">0 selected</strong></div>
+<div class="grid" id="homepagePreviewGrid"></div>
+
+<h3 style="margin-top:24px">Add photographs</h3>
 <div class="toolbar">
+<label>Place
+<select id="featuredPlaceFilter"><option value="">All places</option></select>
+</label>
 <label>Show
 <select id="featuredFilter">
+<option value="unselected" selected>Not on homepage</option>
 <option value="all">All photographs</option>
-<option value="selected">Selected only</option>
-<option value="unselected">Not selected</option>
+<option value="selected">On homepage</option>
 </select>
 </label>
-<div class="notice"><strong id="featuredCount">0 selected</strong></div>
-</div>
-<div class="notice" style="margin:16px 0">
-<strong>Homepage hero</strong>
-<p class="muted" style="margin:4px 0 10px">Choose exactly 3 photographs for the large images at the top of the homepage.</p>
-<div class="grid" id="heroSelectionGrid"></div>
-<button id="saveHeroSelection" type="button">Save homepage hero</button>
-<pre id="heroSelectionStatus"></pre>
-</div>
-<div class="notice" style="margin:16px 0">
-<strong>Homepage preview</strong>
-<p class="muted" style="margin:4px 0 10px">These are the photographs currently shown on the homepage, in homepage order.</p>
-<div class="grid" id="homepagePreviewGrid"></div>
 </div>
 <div class="grid" id="featuredGrid"></div>
 <button id="saveFeatured">Save Selected Work</button>
 <pre id="featuredStatus"></pre>
+</div></details>
 </div></details>
 
 <details class="admin-section" id="placesSection">
@@ -353,6 +369,8 @@ function renderPlaces(){
   $("albumOrderPlace").innerHTML='<option value="">Choose a place</option>';
   $("notePlace").innerHTML='<option value="">Choose a place</option>';
   $("photoNotePlace").innerHTML='<option value="">Choose a place</option>';
+  if($("heroPlaceFilter"))$("heroPlaceFilter").innerHTML='<option value="">All places</option>';
+  if($("featuredPlaceFilter"))$("featuredPlaceFilter").innerHTML='<option value="">All places</option>';
   places.forEach(place=>{
     const o=document.createElement("option");o.value=place;$("placeList").append(o);
     const m=document.createElement("option");m.value=place;m.textContent=place;$("managePlace").append(m);
@@ -360,6 +378,8 @@ function renderPlaces(){
     const ao=document.createElement("option");ao.value=place;ao.textContent=place;$("albumOrderPlace").append(ao);
     const np=document.createElement("option");np.value=place;np.textContent=place;$("notePlace").append(np);
     const pn=document.createElement("option");pn.value=place;pn.textContent=place;$("photoNotePlace").append(pn);
+    if($("heroPlaceFilter")){const hp=document.createElement("option");hp.value=place;hp.textContent=place;$("heroPlaceFilter").append(hp)}
+    if($("featuredPlaceFilter")){const fp=document.createElement("option");fp.value=place;fp.textContent=place;$("featuredPlaceFilter").append(fp)}
   });
 }
 function card(p,checked=false,label="",manage=false){
@@ -555,21 +575,40 @@ function renderAlbumOrder(){
   updateAlbumSelectionCount();
 }
 function renderHeroSelection(){
-  const root=$("heroSelectionGrid");if(!root)return;
-  root.replaceChildren();
+  const root=$("heroSelectionGrid"),current=$("currentHeroPreviewGrid");
+  if(!root||!current)return;
+  root.replaceChildren();current.replaceChildren();
+  const byPath=new Map(gallery.map(p=>[p.path,p]));
+
+  homepageHero.map(path=>byPath.get(path)).filter(Boolean).forEach((p,i)=>{
+    const el=document.createElement("div");el.className="card";
+    const img=document.createElement("img");img.src=imageUrl(p.path);img.alt=p.category||"Hero photograph";img.loading="lazy";
+    const tag=document.createElement("span");tag.className="tag";tag.textContent="Top "+(i+1)+" · "+(p.category||"");
+    const remove=document.createElement("button");remove.type="button";remove.textContent="Remove";
+    remove.style.margin="8px";
+    remove.onclick=()=>{homepageHero=homepageHero.filter(x=>x!==p.path);renderHeroSelection()};
+    el.append(img,tag,remove);current.append(el);
+  });
+  if(!homepageHero.length){
+    const empty=document.createElement("p");empty.className="muted";empty.textContent="No hero photographs selected yet.";
+    current.append(empty);
+  }
+
+  const place=$("heroPlaceFilter")?.value||"";
   const selected=new Set(homepageHero);
-  gallery.forEach(p=>{
+  gallery.filter(p=>!place||p.category===place).forEach(p=>{
     const el=card(p,selected.has(p.path),p.category);
     const input=el.querySelector("input");
     input.onchange=()=>{
       if(input.checked){
-        if(homepageHero.includes(p.path))return;
-        if(homepageHero.length>=3){
-          input.checked=false;
-          $("heroSelectionStatus").textContent="Choose exactly 3 photographs.";
-          return;
+        if(!homepageHero.includes(p.path)){
+          if(homepageHero.length>=3){
+            input.checked=false;
+            $("heroSelectionStatus").textContent="Remove one of the current three first.";
+            return;
+          }
+          homepageHero.push(p.path);
         }
-        homepageHero.push(p.path);
       }else{
         homepageHero=homepageHero.filter(x=>x!==p.path);
       }
@@ -577,29 +616,56 @@ function renderHeroSelection(){
     };
     root.append(el);
   });
-  $("heroSelectionStatus").textContent=homepageHero.length+"/3 selected";
+  if($("heroSelectionCount"))$("heroSelectionCount").textContent=homepageHero.length+" / 3 selected";
+  if(!$("heroSelectionStatus").textContent)$("heroSelectionStatus").textContent="Select exactly 3 photographs.";
 }
-function renderFeatured(){
-  const set=new Set(featured),filter=$("featuredFilter")?.value||"all",root=$("featuredGrid");
-  root.replaceChildren();
-  const shown=gallery.filter(p=>filter==="selected"?set.has(p.path):filter==="unselected"?!set.has(p.path):true);
-  shown.forEach(p=>root.append(card(p,set.has(p.path),p.category)));
-  if($("featuredCount"))$("featuredCount").textContent=featured.length+" selected";
 
+function renderFeatured(){
+  const set=new Set(featured),filter=$("featuredFilter")?.value||"unselected";
+  const place=$("featuredPlaceFilter")?.value||"";
+  const root=$("featuredGrid");
+  root.replaceChildren();
+
+  const shown=gallery.filter(p=>{
+    if(place&&p.category!==place)return false;
+    if(filter==="selected")return set.has(p.path);
+    if(filter==="unselected")return !set.has(p.path);
+    return true;
+  });
+  shown.forEach(p=>{
+    const el=card(p,set.has(p.path),p.category);
+    const input=el.querySelector("input");
+    input.onchange=()=>{
+      if(input.checked){
+        if(!featured.includes(p.path))featured.push(p.path);
+      }else{
+        featured=featured.filter(x=>x!==p.path);
+      }
+      renderFeatured();
+    };
+    root.append(el);
+  });
+
+  if($("featuredCount"))$("featuredCount").textContent=featured.length+" selected";
   const preview=$("homepagePreviewGrid");
-  if(preview){
-    preview.replaceChildren();
-    const byPath=new Map(gallery.map(p=>[p.path,p]));
-    featured.map(path=>byPath.get(path)).filter(Boolean).forEach((p,i)=>{
-      const el=document.createElement("div");el.className="card";
-      const img=document.createElement("img");img.src=imageUrl(p.path);img.alt=p.category||"Homepage photograph";img.loading="lazy";
-      const tag=document.createElement("span");tag.className="tag";tag.textContent=(i+1)+" · "+(p.category||"");
-      el.append(img,tag);preview.append(el);
-    });
-    if(!featured.length){
-      const empty=document.createElement("p");empty.className="muted";empty.textContent="No homepage photographs selected yet.";
-      preview.append(empty);
-    }
+  preview.replaceChildren();
+  const byPath=new Map(gallery.map(p=>[p.path,p]));
+  featured.map(path=>byPath.get(path)).filter(Boolean).forEach((p,i)=>{
+    const el=document.createElement("div");el.className="card";
+    const img=document.createElement("img");img.src=imageUrl(p.path);img.alt=p.category||"Homepage photograph";img.loading="lazy";
+    const tag=document.createElement("span");tag.className="tag";tag.textContent=(i+1)+" · "+(p.category||"");
+    const actions=document.createElement("div");actions.style.display="flex";actions.style.gap="6px";actions.style.padding="8px";
+    const up=document.createElement("button");up.type="button";up.textContent="↑";up.disabled=i===0;
+    const down=document.createElement("button");down.type="button";down.textContent="↓";down.disabled=i===featured.length-1;
+    const remove=document.createElement("button");remove.type="button";remove.textContent="Remove";
+    up.onclick=()=>{[featured[i-1],featured[i]]=[featured[i],featured[i-1]];renderFeatured()};
+    down.onclick=()=>{[featured[i+1],featured[i]]=[featured[i],featured[i+1]];renderFeatured()};
+    remove.onclick=()=>{featured=featured.filter(x=>x!==p.path);renderFeatured()};
+    actions.append(up,down,remove);el.append(img,tag,actions);preview.append(el);
+  });
+  if(!featured.length){
+    const empty=document.createElement("p");empty.className="muted";empty.textContent="No Selected Work photographs yet.";
+    preview.append(empty);
   }
 }
 function renderStoryGrid(){
@@ -664,6 +730,8 @@ $("applyAlbumSlider").onclick=()=>{
 };
 $("photoNotePlace").onchange=renderPhotoNoteGrid;
 $("featuredFilter").onchange=renderFeatured;
+if($("featuredPlaceFilter"))$("featuredPlaceFilter").onchange=renderFeatured;
+if($("heroPlaceFilter"))$("heroPlaceFilter").onchange=renderHeroSelection;
 
 document.querySelectorAll("[data-open-section]").forEach(button=>{
   button.onclick=()=>{
@@ -896,12 +964,8 @@ $("saveHeroSelection").onclick=async()=>{
 $("saveFeatured").onclick=async()=>{
   if(!$("token").value){$("featuredStatus").textContent="Enter your GitHub token first.";return}
   try{
-    const visible=[...document.querySelectorAll("#featuredGrid input")];
-    const visiblePaths=new Set(visible.map(x=>x.value));
-    const keep=featured.filter(path=>!visiblePaths.has(path));
-    const chosen=visible.filter(x=>x.checked).map(x=>x.value);
-    featured=[...new Set([...keep,...chosen])];
-    await saveList("featured.json",featured,"Update Selected Work");await triggerDeploy();
+    await saveList("featured.json",featured,"Update Selected Work");
+    await triggerDeploy();
     $("featuredStatus").textContent="Selected Work saved and publishing.";
     renderFeatured();
   }catch(err){$("featuredStatus").textContent=err.message}
