@@ -18,27 +18,36 @@
 <a class="skip-link" href="#content">Skip to content</a>
 <header class="site-header">
 <a class="brand" href="./">Moonless / Photography</a>
+<div class="nav-wrap">
 <nav class="site-nav" aria-label="Primary">
-<a href="./">Work</a>
-<a href="places.html" aria-current="page">Places</a>
-<a href="about.html">About</a>
+<a href="./" data-i18n="nav.work">Work</a>
+<a href="places.html" aria-current="page" data-i18n="nav.places">Places</a>
+<a href="stories.html" data-stories-link hidden data-i18n="nav.stories">Stories</a>
+<a href="about.html" data-i18n="nav.about">About</a>
+<a href="collaborate.html" class="nav-secondary" data-i18n="nav.collaborate">Collaborate</a>
 </nav>
+<div class="language-switch" aria-label="Language">
+<button type="button" data-lang="en" aria-pressed="true">EN</button>
+<span>/</span>
+<button type="button" data-lang="zh" aria-pressed="false">中文</button>
+</div>
+</div>
 </header>
 <main class="page-main" id="content">
-<div class="kicker">Archive</div>
-<h1 class="page-title">Places.</h1>
+<div class="kicker" data-i18n="places.kicker">Archive</div>
+<h1 class="page-title" data-i18n="places.title">Places.</h1>
 <nav class="place-nav" id="placeNav" aria-label="Places"></nav>
 <div id="iphone"></div>
 <div id="places"></div>
 <p class="empty" id="status"></p>
 </main>
-<footer class="site-footer"><span>© Moonless. All photographs reserved.</span></footer>
+<footer class="site-footer"><span data-i18n="footer.rights">© Moonless. All photographs reserved.</span></footer>
 <dialog class="lightbox" id="viewer" aria-label="Photo viewer">
 <div class="lightbox-inner">
 <div class="lightbox-controls">
-<button data-viewer-prev type="button">← Previous</button>
-<button data-viewer-close type="button">Close</button>
-<button data-viewer-next type="button">Next →</button>
+<button data-viewer-prev type="button" data-i18n="viewer.prev">← Previous</button>
+<button data-viewer-close type="button" data-i18n="viewer.close">Close</button>
+<button data-viewer-next type="button" data-i18n="viewer.next">Next →</button>
 </div>
 <img data-viewer-image alt="">
 </div>
@@ -73,7 +82,7 @@ window.addEventListener("DOMContentLoaded",async()=>{
     viewer.setItems(photos);
     const iphoneSet=new Set(iphone);
     const iphoneItems=photos.map((p,i)=>[p,i]).filter(([p])=>iphoneSet.has(p.path));
-    if(iphoneItems.length)addSection(document.getElementById("iphone"),"By iPhone",iphoneItems,photos);
+    if(iphoneItems.length)addSection(document.getElementById("iphone"),document.documentElement.lang.startsWith("zh")?"iPhone 拍摄":"By iPhone",iphoneItems,photos);
     const groups=new Map();
     photos.forEach((p,i)=>{
       if(!groups.has(p.category))groups.set(p.category,[]);
@@ -86,6 +95,6 @@ window.addEventListener("DOMContentLoaded",async()=>{
   }catch(e){status.textContent="Archive could not load."}
 });
 </script>
-<script>window.addEventListener("DOMContentLoaded",()=>PhotoSite.toggleStoriesLinks());</script>
+<script>window.addEventListener("DOMContentLoaded",()=>{PhotoSite.toggleStoriesLinks();PhotoSite.initLanguage()});</script>
 </body>
 </html>
