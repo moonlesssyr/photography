@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#f5f3ee">
 <link rel="canonical" href="https://moonlesssyr.github.io/photography/places.html">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="site.css?v=places-20261212-3"><script src="site.js?v=places-20261212-3" defer></script>
+<link rel="stylesheet" href="site.css?v=places-20261212-4"><script src="site.js?v=places-20261212-4" defer></script>
 </head>
 <body>
 <header class="site-header">
@@ -57,7 +57,7 @@ window.addEventListener("DOMContentLoaded",async()=>{
     }).forEach(([name,items],i)=>{
       const a=document.createElement("a");
       a.className="place-project";
-      a.href="place.html?place="+encodeURIComponent(name)+"&v=places-20261212-3";
+      a.href="place.html?place="+encodeURIComponent(name)+"&v=places-20261212-4";
       const cover=items.find(p=>p.path===covers[name])||items[0];
       const frame=document.createElement("div");frame.className="place-cover";
       const img=document.createElement("img");img.src=PhotoSite.src(cover);img.alt=name;img.loading="lazy";
