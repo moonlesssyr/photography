@@ -5,7 +5,7 @@
 <title>Place — Moonless Photography</title>
 <meta name="theme-color" content="#f5f3ee">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="site.css?v=places-20261212-4"><script src="site.js?v=places-20261212-4" defer></script>
+<link rel="stylesheet" href="site.css?v=portfolio-20261212-5"><script src="site.js?v=portfolio-20261212-5" defer></script>
 </head>
 <body>
 <header class="site-header">
@@ -27,6 +27,7 @@
 <div>
 <div class="eyebrow" id="placeCount"></div>
 <h1 id="placeTitle"></h1>
+<p class="place-description" id="placeDescription" hidden></p>
 </div>
 </section>
 <section class="place-photo-grid" id="placeGallery"></section>
@@ -53,10 +54,11 @@ window.addEventListener("DOMContentLoaded",async()=>{
   const viewer=PhotoSite.createViewer();
   let items=[],translations={};
   try{
-    const [photos,t,orders]=await Promise.all([
+    const [photos,t,orders,notes]=await Promise.all([
       fetch("gallery.json?v="+Date.now()).then(r=>r.json()),
       fetch("place-translations.json?v="+Date.now()).then(r=>r.ok?r.json():{}).catch(()=>({})),
-      fetch("place-photo-order.json?v="+Date.now()).then(r=>r.ok?r.json():{}).catch(()=>({}))
+      fetch("place-photo-order.json?v="+Date.now()).then(r=>r.ok?r.json():{}).catch(()=>({})),
+      fetch("place-notes.json?v="+Date.now()).then(r=>r.ok?r.json():{}).catch(()=>({}))
     ]);
     translations=t;
     const raw=photos.filter(p=>p.category===name);
@@ -73,6 +75,13 @@ window.addEventListener("DOMContentLoaded",async()=>{
       document.getElementById("placeTitle").textContent=localName();
       document.getElementById("placeCount").textContent=items.length+" photographs";
       document.title=localName()+" — Moonless Photography";
+      const desc=document.getElementById("placeDescription");
+      const note=notes[name]||{};
+      const text=document.documentElement.lang.startsWith("zh")
+        ? (note.zh||note.en||"")
+        : (note.en||note.zh||"");
+      desc.textContent=text;
+      desc.hidden=!text;
     }
     items.forEach((p,i)=>{
       const f=PhotoSite.photoFigure(p,viewer.open,i,localName());
