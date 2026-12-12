@@ -76,7 +76,18 @@ window.addEventListener("DOMContentLoaded",async()=>{
     }
     items.forEach((p,i)=>{
       const f=PhotoSite.photoFigure(p,viewer.open,i,localName());
-      f.className="place-photo-item";root.append(f);
+      f.className="place-photo-item place-photo-auto";
+      f.dataset.index=i;
+      const im=f.querySelector("img");
+      im.addEventListener("load",()=>{
+        const ratio=im.naturalWidth/Math.max(1,im.naturalHeight);
+        f.classList.remove("is-wide","is-landscape","is-portrait","is-square");
+        if(ratio>1.65)f.classList.add("is-wide");
+        else if(ratio>1.12)f.classList.add("is-landscape");
+        else if(ratio<0.82)f.classList.add("is-portrait");
+        else f.classList.add("is-square");
+      },{once:true});
+      root.append(f);
     });
     updateText();
     window.addEventListener("moonless-language-changed",updateText);
