@@ -61,6 +61,36 @@ for path in urls:
 sitemap.append("</urlset>")
 Path("sitemap.xml").write_text("\n".join(sitemap) + "\n", encoding="utf-8")
 
+image_sitemap = [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" '
+    'xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">',
+]
+for place in places:
+    page_url = BASE + "place.html?place=" + __import__("urllib.parse").parse.quote(place)
+    image_sitemap.append("  <url>")
+    image_sitemap.append("    <loc>%s</loc>" % escape(page_url))
+    for photo in photos:
+        if photo["category"] != place:
+            continue
+        image_url = BASE + "/".join(
+            __import__("urllib.parse").parse.quote(part)
+            for part in photo["path"].split("/")
+        )
+        image_sitemap.append("    <image:image>")
+        image_sitemap.append("      <image:loc>%s</image:loc>" % escape(image_url))
+        image_sitemap.append(
+            "      <image:title>%s</image:title>"
+            % escape("Photograph from " + place + " by Moonless")
+        )
+        image_sitemap.append("    </image:image>")
+    image_sitemap.append("  </url>")
+image_sitemap.append("</urlset>")
+Path("image-sitemap.xml").write_text(
+    "\n".join(image_sitemap) + "\n",
+    encoding="utf-8",
+)
+
 def story_page(story):
     title = story.get("title", "Story")
     desc = story.get("description", "")
