@@ -17,7 +17,7 @@ pre{white-space:pre-wrap;font-size:12px}
 .card{position:relative;background:#ddd;aspect-ratio:1;overflow:hidden}.card img{width:100%;height:100%;object-fit:cover}.card input{position:absolute;top:8px;left:8px;width:22px;height:22px}
 .card .tag{position:absolute;left:6px;right:6px;bottom:6px;background:#111c;color:#fff;padding:5px 7px;font-size:10px;text-align:center}
 .upload-item{position:relative;background:#ddd;aspect-ratio:1;overflow:hidden;border:2px solid transparent}
-.upload-item img{width:100%;height:100%;object-fit:cover}.upload-item.uploaded{border-color:var(--ok)}.upload-item.failed{border-color:var(--bad)}.upload-item.uploading{border-color:var(--warn)}
+.upload-item img{width:100%;height:100%;object-fit:cover}.upload-item.uploaded{border-color:var(--ok)}.upload-item.failed{border-color:var(--bad)}.upload-item.uploading{border-color:var(--warn)}.upload-item.possible-duplicate{border-color:#65758b}.existing-box{margin:14px 0 20px}.existing-box>strong{display:block;margin-bottom:3px}.existing-grid{margin-bottom:0}.existing-grid .card{aspect-ratio:4/3}.existing-grid .card .tag{background:#24303dcc}
 .toolbar{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:end}.danger{border-color:#b14a4a;color:#8f3030}
 @media(max-width:620px){body{margin:10px auto}.toolbar{grid-template-columns:1fr}}
 </style>
@@ -45,6 +45,11 @@ pre{white-space:pre-wrap;font-size:12px}
 <input id="place" type="text" list="placeList" required placeholder="e.g. China, Netherlands, Japan">
 <datalist id="placeList"></datalist>
 </label>
+<div class="notice existing-box">
+<strong>Already uploaded in this place</strong>
+<span class="muted" id="existingSummary">Choose a place to see existing photographs.</span>
+<div class="grid existing-grid" id="existingGrid"></div>
+</div>
 <label>Chinese place name <span class="muted">(optional)</span>
 <input id="placeZh" type="text" placeholder="e.g. 中国, 荷兰, 日本">
 </label>
@@ -124,6 +129,11 @@ const enc=s=>btoa(unescape(encodeURIComponent(s)));
 const dec=s=>decodeURIComponent(escape(atob(s.replace(/\n/g,""))));
 const safePlace=s=>s.trim().replace(/[\\/]+/g,"-").replace(/[^\p{L}\p{N} ._()-]/gu,"").replace(/\s+/g," ").slice(0,80)||"Unsorted";
 const imageUrl=p=>"../"+p.split("/").map(encodeURIComponent).join("/");
+const uploadBase=name=>name.replace(/\.[^.]+$/,"").replace(/[^a-zA-Z0-9_-]/g,"-")||"photo";
+const storedBase=path=>{
+  const name=path.split("/").pop().replace(/\.[^.]+$/,"");
+  return name.replace(/-[0-9a-f]{8}$/i,"");
+};
 
 async function getFile(path){
   const r=await fetch(api+path.split("/").map(encodeURIComponent).join("/"),{headers:headers()});
@@ -163,10 +173,29 @@ async function loadData(){
     fetch("../place-translations.json?v="+stamp).then(r=>r.ok?r.json():{}).catch(()=>({})),
     fetch("../place-covers.json?v="+stamp).then(r=>r.ok?r.json():{}).catch(()=>({}))
   ]);
-  renderPlaces();renderFeatured();renderManage();renderStoryGrid();renderStoryList();renderContact();renderCoverGrid();
+  renderPlaces();renderExisting();renderFeatured();renderManage();renderStoryGrid();renderStoryList();renderContact();renderCoverGrid();
   fetch("../site-stats.json?v="+stamp).then(r=>r.json()).then(s=>{
     $("siteStats").textContent=s.photographs+" photographs · "+s.places+" places";
   }).catch(()=>{$("siteStats").textContent="Site statistics will appear after the next publish."});
+}
+function renderExisting(){
+  const place=safePlace($("place").value||"");
+  const root=$("existingGrid"),summary=$("existingSummary");
+  root.replaceChildren();
+  if(!$("place").value.trim()){
+    summary.textContent="Choose a place to see existing photographs.";
+    return;
+  }
+  const items=gallery.filter(p=>p.category===place);
+  summary.textContent=items.length
+    ? items.length+" photograph"+(items.length===1?" is":"s are")+" already on the site."
+    : "No photographs uploaded for this place yet.";
+  items.forEach(p=>{
+    const el=document.createElement("div");el.className="card";
+    const img=document.createElement("img");img.src=imageUrl(p.path);img.alt=p.category;img.loading="lazy";
+    const tag=document.createElement("span");tag.className="tag";tag.textContent="Uploaded";
+    el.append(img,tag);root.append(el);
+  });
 }
 function renderPlaces(){
   const places=[...new Set(gallery.map(p=>p.category))].sort();
@@ -231,6 +260,10 @@ function renderManage(){
   const place=$("managePlace").value;$("manageGrid").replaceChildren();
   gallery.filter(p=>!place||p.category===place).forEach(p=>$("manageGrid").append(card(p,false,p.category,true)));
 }
+$("place").addEventListener("input",()=>{
+  renderExisting();
+  if($("files").files.length)renderUploadPreview();
+});
 $("managePlace").onchange=renderManage;
 $("coverPlace").onchange=renderCoverGrid;
 
@@ -251,15 +284,21 @@ function setUploadState(index,state,label){
   item.el.className="upload-item card "+state;
   item.badge.textContent=label;
 }
-$("files").onchange=()=>{
+function renderUploadPreview(){
   uploadItems.forEach(x=>URL.revokeObjectURL(x.url));uploadItems=[];$("uploadPreview").replaceChildren();
+  const place=safePlace($("place").value||"");
+  const existingBases=new Set(gallery.filter(p=>p.category===place).map(p=>storedBase(p.path)));
   [...$("files").files].forEach((file,index)=>{
     const el=document.createElement("div");el.className="upload-item card";
-    const img=document.createElement("img");const badge=document.createElement("span");badge.className="tag";badge.textContent="Pending";
+    const img=document.createElement("img");const badge=document.createElement("span");badge.className="tag";
+    const possible=existingBases.has(uploadBase(file.name));
+    badge.textContent=possible?"Already uploaded?":"Pending";
+    if(possible)el.classList.add("possible-duplicate");
     const url=URL.createObjectURL(file);img.src=url;img.alt=file.name;el.append(img,badge);$("uploadPreview").append(el);
-    uploadItems.push({el,badge,url,index});
+    uploadItems.push({el,badge,url,index,possibleDuplicate:possible});
   });
-};
+}
+$("files").onchange=renderUploadPreview;
 
 $("uploadForm").onsubmit=async e=>{
   e.preventDefault();
@@ -270,7 +309,7 @@ $("uploadForm").onsubmit=async e=>{
     const f=files[i];setUploadState(i,"uploading","Uploading…");
     try{
       const mode=$("qualityMode").value;
-      const base=f.name.replace(/\.[^.]+$/,"").replace(/[^a-zA-Z0-9_-]/g,"-")||"photo";
+      const base=uploadBase(f.name);
       let data,path;
       if(mode==="original"){
         data=await new Promise((resolve,reject)=>{
@@ -299,7 +338,11 @@ $("uploadForm").onsubmit=async e=>{
     if($("featureNew").checked&&added.length){featured=[...new Set([...featured,...added])];await saveList("featured.json",featured,"Update homepage selection")}
     if($("iphoneNew").checked&&added.length){iphone=[...new Set([...iphone,...added])];await saveList("iphone.json",iphone,"Update iPhone collection")}
     if($("prideNew").checked&&added.length){pride=[...new Set([...pride,...added])];await saveList("pride.json",pride,"Update Pride collection")}
-    if(added.length)await triggerDeploy();
+    if(added.length){
+      added.forEach(path=>gallery.push({path,title:path.split("/").pop().replace(/\.[^.]+$/,""),category:place}));
+      renderExisting();renderPlaces();renderCoverGrid();
+      await triggerDeploy();
+    }
     log.push("Finished. Publishing the site.");
   }catch(err){log.push("Publish step failed: "+err.message)}
   $("status").textContent=log.join("\n");$("submit").disabled=false;
