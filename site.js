@@ -98,6 +98,7 @@ window.PhotoSite=(()=>{
     });
     document.querySelectorAll("[data-lang]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.lang===lang)));
     try{localStorage.setItem("moonlessLanguage",lang)}catch(e){}
+    window.dispatchEvent(new CustomEvent("moonless-language-changed",{detail:{lang}}));
   }
   function initLanguage(){
     let lang="en";
