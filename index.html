@@ -12,7 +12,7 @@
 <link rel="canonical" href="https://moonlesssyr.github.io/photography/">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="site.css"><script src="site.js" defer></script>
+<link rel="stylesheet" href="site.css?v=portfolio-20261212-5"><script src="site.js?v=portfolio-20261212-5" defer></script>
 </head>
 <body>
 <header class="site-header">
@@ -46,7 +46,7 @@
 </div>
 <p class="section-note">A concise edit of photographs I want to keep returning to.</p>
 </section>
-<section class="photo-columns" id="gallery"></section>
+<section class="home-masonry" id="gallery"></section>
 <p class="empty" id="status"></p>
 </main>
 <footer class="site-footer">
@@ -91,7 +91,7 @@ window.addEventListener("DOMContentLoaded",async()=>{
 
     items.forEach((p,i)=>{
       const f=PhotoSite.photoFigure(p,viewer.open,i);
-      f.className="photo-column-item";
+      f.className="home-masonry-item";
       gallery.append(f);
     });
   }catch(e){status.textContent="Selected work could not load."}
