@@ -10,8 +10,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="site.css"><script src="site.js" defer></script>
 </head>
-<body class="stage-body">
-<header class="site-header stage-header">
+<body>
+<header class="site-header">
 <a class="brand" href="./">Moonless</a>
 <div class="nav-wrap">
 <nav class="site-nav" aria-label="Primary">
@@ -25,29 +25,52 @@
 </div>
 </header>
 
-<main class="photo-stage" id="content">
-<div class="stage-copy">
+<main id="content">
+<section class="work-head">
+<div>
 <div class="stage-kicker" data-i18n="home.selected">Selected work</div>
 <h1 data-i18n="home.title">Through my lens.</h1>
+</div>
+<div class="work-head-side">
 <p data-i18n="home.intro">Unedited observations of place, light, nature, and everyday life.</p>
+<div class="view-switch" aria-label="View mode">
+<button type="button" data-view="grid" aria-pressed="true">Grid</button>
+<button type="button" data-view="focus" aria-pressed="false">Focus</button>
+<button type="button" data-view="index" aria-pressed="false">Index</button>
 </div>
+</div>
+</section>
 
-<div class="stage-view">
+<section id="gridView" class="work-grid"></section>
+
+<section id="focusView" class="focus-view" hidden>
 <button class="stage-arrow stage-prev" id="prev" aria-label="Previous photograph">←</button>
-<figure class="stage-photo"><img id="stageImage" alt=""></figure>
+<figure class="focus-photo"><img id="focusImage" alt=""></figure>
 <button class="stage-arrow stage-next" id="next" aria-label="Next photograph">→</button>
-</div>
+<div class="focus-meta"><span id="focusCounter"></span><span id="focusPlace"></span></div>
+</section>
 
-<div class="stage-meta">
-<span id="stageCounter">01 / 01</span>
-<span id="stagePlace"></span>
-<a href="places.html" data-i18n="home.explore">Explore by place →</a>
-</div>
+<section id="indexView" class="contact-sheet" hidden></section>
+<p class="empty" id="status"></p>
 </main>
+
+<footer class="site-footer">
+<span data-i18n="footer.rights">© Moonless. All photographs reserved.</span>
+<a href="places.html" data-i18n="home.explore">Explore by place →</a>
+</footer>
+
+<dialog class="lightbox" id="viewer"><div class="lightbox-inner">
+<div class="lightbox-controls"><button data-viewer-prev data-i18n="viewer.prev">← Previous</button><button data-viewer-close data-i18n="viewer.close">Close</button><button data-viewer-next data-i18n="viewer.next">Next →</button></div>
+<img data-viewer-image alt=""></div></dialog>
 
 <script>
 window.addEventListener("DOMContentLoaded",async()=>{
   PhotoSite.toggleStoriesLinks();PhotoSite.initLanguage();
+  const status=document.getElementById("status");
+  const grid=document.getElementById("gridView");
+  const focus=document.getElementById("focusView");
+  const index=document.getElementById("indexView");
+  const viewer=PhotoSite.createViewer();
   try{
     const [photos,featured]=await Promise.all([
       fetch("gallery.json?v="+Date.now()).then(r=>r.json()),
@@ -55,35 +78,63 @@ window.addEventListener("DOMContentLoaded",async()=>{
     ]);
     const selected=new Set(featured);
     const items=featured.length?photos.filter(p=>selected.has(p.path)):photos.slice(0,12);
-    if(!items.length)return;
+    if(!items.length){status.textContent="No selected photographs yet.";return}
+    viewer.setItems(items);
+
+    items.forEach((p,i)=>{
+      const f=PhotoSite.photoFigure(p,viewer.open,i);
+      f.className="work-grid-item";
+      grid.append(f);
+
+      const a=document.createElement("button");
+      a.type="button";a.className="contact-item";
+      const im=document.createElement("img");im.src=PhotoSite.src(p);im.alt=p.category||"Photograph";im.loading="lazy";
+      const n=document.createElement("span");n.textContent=String(i+1).padStart(2,"0");
+      a.append(im,n);a.onclick=()=>viewer.open(i);index.append(a);
+    });
+
     let current=0,startX=null;
-    const image=document.getElementById("stageImage");
-    const place=document.getElementById("stagePlace");
-    const counter=document.getElementById("stageCounter");
+    const focusImage=document.getElementById("focusImage");
+    const focusPlace=document.getElementById("focusPlace");
+    const focusCounter=document.getElementById("focusCounter");
     function show(i){
       current=(i+items.length)%items.length;
       const p=items[current];
-      image.src=PhotoSite.src(p);
-      image.alt=p.category||"Photograph";
-      place.textContent=p.category||"";
-      counter.textContent=String(current+1).padStart(2,"0")+" / "+String(items.length).padStart(2,"0");
+      focusImage.src=PhotoSite.src(p);
+      focusImage.alt=p.category||"Photograph";
+      focusPlace.textContent=p.category||"";
+      focusCounter.textContent=String(current+1).padStart(2,"0")+" / "+String(items.length).padStart(2,"0");
     }
     document.getElementById("prev").onclick=()=>show(current-1);
     document.getElementById("next").onclick=()=>show(current+1);
-    document.addEventListener("keydown",e=>{
-      if(e.key==="ArrowLeft")show(current-1);
-      if(e.key==="ArrowRight")show(current+1);
-    });
-    const stage=document.querySelector(".stage-view");
-    stage.addEventListener("touchstart",e=>startX=e.changedTouches[0].clientX,{passive:true});
-    stage.addEventListener("touchend",e=>{
+    focus.addEventListener("touchstart",e=>startX=e.changedTouches[0].clientX,{passive:true});
+    focus.addEventListener("touchend",e=>{
       if(startX===null)return;
       const dx=e.changedTouches[0].clientX-startX;
       if(Math.abs(dx)>45)show(dx>0?current-1:current+1);
       startX=null;
     },{passive:true});
-    show(0);
-  }catch(e){}
+
+    function setView(mode){
+      grid.hidden=mode!=="grid";
+      focus.hidden=mode!=="focus";
+      index.hidden=mode!=="index";
+      document.querySelectorAll("[data-view]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.view===mode)));
+      try{localStorage.setItem("moonlessWorkView",mode)}catch(e){}
+      if(mode==="focus")show(current);
+    }
+    document.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>setView(b.dataset.view));
+    let preferred="grid";
+    try{preferred=localStorage.getItem("moonlessWorkView")||"grid"}catch(e){}
+    if(!["grid","focus","index"].includes(preferred))preferred="grid";
+    setView(preferred);
+
+    document.addEventListener("keydown",e=>{
+      if(focus.hidden)return;
+      if(e.key==="ArrowLeft")show(current-1);
+      if(e.key==="ArrowRight")show(current+1);
+    });
+  }catch(e){status.textContent="Selected work could not load."}
 });
 </script>
 </body></html>
