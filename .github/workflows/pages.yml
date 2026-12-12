@@ -16,6 +16,7 @@ on:
       - "contact.json"
       - "place-translations.json"
       - "place-covers.json"
+      - "place-order.json"
       - "404.html"
       - "site.css"
       - "site.js"
